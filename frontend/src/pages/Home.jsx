@@ -1,6 +1,6 @@
 import React from 'react';
 import Hero from "../components/Hero";
-import heroBg from "../assets/facade.jpg"; 
+import heroBg from "../assets/facade.webp";
 import AnnouncementCards from "../components/AnnouncementCards"; 
 import FlipTitle from "../components/FlipTitle";
 

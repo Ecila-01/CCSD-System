@@ -135,8 +135,9 @@ export default function App() {
         <Route path="/reports" element={<ProtectedRoute allowedRoles={['admin', 'counsellor']}><Suspense fallback={<p role="status">Loading reports…</p>}><Reports/></Suspense></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute allowedRoles={['admin', 'counsellor']}><Profile/></ProtectedRoute>} /> 
 
+        <Route path="/referrals" element={<ProtectedRoute allowedRoles={['admin', 'counsellor']}><Referrals /></ProtectedRoute>} />
+
         {/* ADMIN ONLY Routes */}
-        <Route path="/referrals" element={<ProtectedRoute allowedRoles={['admin']}><Referrals /></ProtectedRoute>} /> 
         <Route path="/manage-services" element={<ProtectedRoute allowedRoles={['admin']}><ManageServices /></ProtectedRoute>} /> 
         <Route path="/manage-announcements" element={<ProtectedRoute allowedRoles={['admin']}><ManageAnnouncements /></ProtectedRoute>} /> 
         <Route path="/manage-counselors" element={<ProtectedRoute allowedRoles={['admin']}><ManageCounselors /></ProtectedRoute>} /> 

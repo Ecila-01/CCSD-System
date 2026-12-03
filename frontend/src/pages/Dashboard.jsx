@@ -9,14 +9,14 @@ import StatsGrid from '../components/StatsGrid';
 import CasesTable from '../components/CasesTable';
 import RequestDetailsModal from '../components/RequestDetailsModal';
 import '../styles/Dashboard.css';
-import WalkInModal from '../components/WalkInModal';
+
 
 
 function Dashboard() {
   const [user, setUser] = useState(null);
   const {requests,loading,error,refresh:fetchRequests}=useRequests();
   const [viewingRequest, setViewingRequest] = useState(null);
-  const [isWalkInOpen, setIsWalkInOpen] = useState(false);
+
   const [activeFilter, setActiveFilter] = useState('All');
 
   const navigate = useNavigate();
@@ -107,12 +107,6 @@ function Dashboard() {
         </section>}
       </main>
 
-      <WalkInModal
-        isOpen={isWalkInOpen}
-        onClose={() => setIsWalkInOpen(false)}
-        onSuccess={fetchRequests}
-        user={user}
-      />
       <RequestDetailsModal
         request={viewingRequest}
         onClose={() => setViewingRequest(null)}

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import campusImg from "../assets/facade.jpg";
+import { useState, useEffect, useCallback, useRef } from "react";
+import campusImg from "../assets/facade.webp";
 import Hero from "../components/Hero";
 import AppointmentModal from "../components/AppointmentModal";
 import "../styles/Services.css";
@@ -8,23 +8,31 @@ import ServiceCard from "../components/ServiceCard";
 function Services() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true); // Added loading state
+  const [error,setError]=useState('');
+  const pending=useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
 
-  useEffect(() => {
-    const fetchServices = async () => {
-      try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/services`);
-        const data = await response.json();
-        setServices(data);
-      } catch (error) {
-        console.error("Error fetching services:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchServices();
-  }, []);
+  const fetchServices=useCallback(async()=>{
+    pending.current?.abort();
+    const controller=new AbortController();pending.current=controller;
+    setLoading(true);setError('');
+    const timer=setTimeout(()=>controller.abort('timeout'),15000);
+    try {
+      const response=await fetch(import.meta.env.VITE_API_URL+'/api/services',{signal:controller.signal});
+      if(!response.ok)throw Error('Service request failed');
+      const data=await response.json();
+      if(!Array.isArray(data))throw Error('Invalid services response');
+      if(!controller.signal.aborted)setServices(data);
+    }catch {
+      if(!controller.signal.aborted||controller.signal.reason==='timeout')setError('We couldn’t load the services. Please check your connection and try again.');
+    }finally {
+      clearTimeout(timer);
+      if(!controller.signal.aborted||controller.signal.reason==='timeout')setLoading(false);
+    }
+  },[]);
+  useEffect(()=>{fetchServices();return()=>pending.current?.abort();},[fetchServices]);
+  const activeServices=services.filter(service=>service.status?.toLowerCase()==='active');
 
   const handleOpenModal = (service) => {
     setSelectedService(service);
@@ -59,10 +67,9 @@ function Services() {
                 </div>
               ))}
             </div>
-          ) : (
+          ) : error ? <div role="alert"><p>{error}</p><button type="button" onClick={fetchServices}>Retry</button></div> : !activeServices.length ? <p role="status">There are no active services listed at the moment. Please contact CCSD for assistance.</p> : (
             <div className="servicesGrid">
-              {services
-                .filter((service) => service.status?.toLowerCase() === "active")
+              {activeServices
                 .map((service) => (
                   <ServiceCard 
                     key={service._id} 

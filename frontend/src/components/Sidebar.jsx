@@ -5,6 +5,7 @@ import {
   MdOutlineCalendarMonth,
   MdOutlinePeopleAlt,
   MdOutlineCampaign,
+  MdOutlineWorkOutline,
   MdInfoOutline,
   MdOutlineLogout,
   MdOutlineAssignment,
@@ -105,7 +106,7 @@ const Sidebar = () => {
               <MdOutlineCampaign /> Announcements
             </NavLink>
             <NavLink to="/manage-careers" className="sidebar-link">
-              <MdOutlineCampaign /> Careers
+              <MdOutlineWorkOutline /> Careers
             </NavLink>
             <NavLink to="/manage-services" className="sidebar-link">
               <MdOutlineCategory /> Services

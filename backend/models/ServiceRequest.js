@@ -9,28 +9,26 @@ const serviceRequestSchema = new mongoose.Schema({
   type: String,
   enum: [
     'Pending',
-    'In-Progress', 
+    'In-Progress',
     'Processing',
     'Action Required',
-    'Reschedule Requested', 
+    'Reschedule Requested',
     'Ready for Pickup',
     'Follow-up Needed',
-    'Resolved', 
-    'Declined', 
+    'Resolved',
+    'Declined',
     'Cancelled',
     'No-Show',
     "Completed"
   ],
   default: 'Pending'
 },
-// Adding this helps with your Reports page later!
 statusUpdates: [{
   status: String,
   updatedAt: { type: Date, default: Date.now },
-  note: String, // e.g., "Student missed the 10am slot"
-  updatedBy: String // name + role of the staff member who made this change
+  note: String,
+  updatedBy: String
 }],
-  // Free-form case journal notes (independent of status changes). Append-only.
   caseNotes: [{
     text: { type: String, required: true },
     author: String,   // "Name (role)" snapshot of who wrote it
@@ -46,27 +44,17 @@ statusUpdates: [{
     authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     updatedAt: { type: Date, default: Date.now }
   }],
-  // --- THE VITAL EXTRACTED FIELDS ---
-  // The Student (The primary subject of the service)
   studentName: { type: String, required: true },
-  studentEmail: { type: String }, // Optional, as referrals might only have their ID
+  studentEmail: { type: String },
   studentIdNumber: { type: String },
-
-  // The Referrer (ONLY populated if serviceName === "REFERRAL")
   referrerName: { type: String },
   referrerEmail: { type: String },
-  
-  // --- SCHEDULING FIELDS ---
   requiresSchedule: { type: Boolean, default: false },
-  appointmentDate: { type: String }, 
+  appointmentDate: { type: String },
   timeSlot: { type: String },
-
-  // --- THE FULL DYNAMIC FORM DATA ---
   requestData: { type: mongoose.Schema.Types.Mixed, required: true },
-  // Internal submission controls; never accepted from guests or exposed in guestView.
   submitterEmailNormalized: { type: String, select: false },
   submissionFingerprint: { type: String, select: false },
-
   guestToken: {
     type: String,
     default: () => crypto.randomUUID(),

@@ -1,7 +1,3 @@
-// Dependency-free security middleware (no external packages required).
-// Covers: security response headers (helmet-style), NoSQL operator
-// sanitisation of request bodies/params, and a simple in-memory rate limiter.
-
 // --- 1. Security headers -------------------------------------------------
 function securityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -9,16 +5,12 @@ function securityHeaders(req, res, next) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-XSS-Protection', '0');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  // This API only ever returns JSON/text, so lock scripting down hard.
   res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
-  // Only meaningful over HTTPS; harmless on http during local dev.
   res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
   next();
 }
 
-// --- 2. NoSQL operator sanitisation -------------------------------------
-// Strip any object key starting with '$' or containing '.', which is how
-// Mongo query/update operators get smuggled in through JSON request bodies.
+// --- 2. NoSQL operator sanitisation
 function scrub(value) {
   if (Array.isArray(value)) {
     value.forEach(scrub);
@@ -40,10 +32,7 @@ function sanitizeBody(req, res, next) {
   next();
 }
 
-// --- 3. Simple in-memory rate limiter -----------------------------------
-// NOTE: state lives in THIS process only. Fine for a single long-running
-// Node instance (this app runs node-cron, so it is not serverless). If you
-// ever scale to multiple instances, move this to a shared store (e.g. Redis).
+// --- 3. Simple in-memory rate limiter
 function rateLimit({ windowMs = 15 * 60 * 1000, max = 100, message } = {}) {
   const hits = new Map(); // ip -> { count, resetAt }
 

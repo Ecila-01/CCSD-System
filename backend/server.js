@@ -4,10 +4,7 @@ const cors = require('cors');
 const dns = require('node:dns');
 require('dotenv').config();
 
-// Some local networks reject MongoDB Atlas SRV DNS queries. Set
-// MONGODB_DNS_SERVERS (for example, "1.1.1.1,8.8.8.8") in a local .env file
-// to use those resolvers for MongoDB's DNS lookups. Production remains on its
-// hosting provider's resolver unless the variable is explicitly configured.
+
 if (process.env.MONGODB_DNS_SERVERS) {
   dns.setServers(
     process.env.MONGODB_DNS_SERVERS.split(',').map(server => server.trim()).filter(Boolean)
@@ -35,14 +32,10 @@ const PORT = process.env.PORT || 5000;
 
 // Behind a hosting proxy (Render/Vercel/etc.) so req.ip reflects the real client
 app.set('trust proxy', 1);
-// Don't advertise Express in response headers
 app.disable('x-powered-by');
 
 // ── Security middleware ──
 app.use(securityHeaders);
-// Allowed frontend origins. For deployment, set CORS_ORIGINS as a
-// comma-separated list (e.g. "https://ccsd.university.edu"). Falls back to
-// local/dev origins when unset.
 const allowedOrigins = process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',').map(o => o.trim()).filter(Boolean)
     : ["http://localhost:5173", "https://ub-ccsd.vercel.app"];
@@ -50,8 +43,8 @@ app.use(cors({
     origin: allowedOrigins,
     credentials: true
 }));
-app.use(express.json({ limit: '100kb' })); // cap JSON body size (basic DoS guard)
-app.use(sanitizeBody);                      // strip NoSQL operators from bodies/params
+app.use(express.json({ limit: '100kb' }));
+app.use(sanitizeBody);
 
 // Throttle authentication endpoints (brute-force / OTP guessing)
 const authLimiter = rateLimit({
@@ -60,9 +53,7 @@ const authLimiter = rateLimit({
   message: 'Too many attempts. Please wait a few minutes and try again.',
 });
 
-// ==========================================
 // Cloudinary Upload (staff only)
-// ==========================================
 app.post('/api/upload', requireAuth, requireRole('admin'), upload.single('image'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ message: 'No file uploaded' });
@@ -70,11 +61,8 @@ app.post('/api/upload', requireAuth, requireRole('admin'), upload.single('image'
   res.status(200).json({ imageUrl: req.file.path });
 });
 
-// ==========================================
+
 // APP ROUTES
-// (Access control is enforced INSIDE each router: public/guest routes stay
-//  open; staff/admin actions are guarded with requireAuth / requireRole.)
-// ==========================================
 app.use('/api/services', serviceRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/requests', requestRoutes);
@@ -108,8 +96,6 @@ cron.schedule('*/15 * * * *', async () => {
     const windowStart = new Date(now.getTime() + 60 * 60 * 1000);
     const windowEnd   = new Date(now.getTime() + 75 * 60 * 1000);
 
-    // appointmentDate is a Manila (UTC+8) wall-clock date, so derive the
-    // candidate day strings in that timezone regardless of the server's TZ.
     const manilaDate = (d) =>
       new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(d);
     const todayStr    = manilaDate(now);
@@ -126,9 +112,6 @@ cron.schedule('*/15 * * * *', async () => {
     for (const req of candidates) {
       const [hour, min] = (req.timeSlot || '').split(':').map(Number);
       if (isNaN(hour) || isNaN(min)) continue;
-
-      // Interpret the stored wall-clock date+time as Manila local (+08:00) so the
-      // comparison holds even when the server runs in UTC (e.g. Render).
       const apptTime = new Date(req.appointmentDate + 'T' + String(hour).padStart(2, '0') + ':' + String(min).padStart(2, '0') + ':00+08:00');
       if (apptTime >= windowStart && apptTime <= windowEnd) {
         try {

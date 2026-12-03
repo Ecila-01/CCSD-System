@@ -8,7 +8,6 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-// SVG intentionally excluded — it can carry embedded scripts (stored XSS).
 const ALLOWED_MIMES = new Set([
   'image/jpeg',
   'image/png',
@@ -17,10 +16,6 @@ const ALLOWED_MIMES = new Set([
   'image/avif',
 ]);
 
-// Files are held in memory (max 5 MB) and streamed straight to Cloudinary.
-// This replaces multer-storage-cloudinary, which is unmaintained and only
-// declares a cloudinary v1 peer dependency (breaks `npm install` on strict
-// npm hosts). Uploading through the official v2 SDK removes that conflict.
 const multerUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -33,10 +28,6 @@ const multerUpload = multer({
   },
 });
 
-// Streams the buffered file to Cloudinary, then mirrors the fields that
-// multer-storage-cloudinary used to set so existing routes keep working:
-//   req.file.path     -> secure URL (routes read this)
-//   req.file.filename -> public_id  (folder/<id>, matches delete logic)
 function sendToCloudinary(req, next) {
   if (!req.file) return next();
   const stream = cloudinary.uploader.upload_stream(
@@ -55,9 +46,6 @@ function sendToCloudinary(req, next) {
   stream.end(req.file.buffer);
 }
 
-// Same interface as before: upload.single('image') returns ONE middleware
-// function, so it works both mounted on a route (career, services, /api/upload)
-// and invoked manually as upload.single('image')(req, res, cb) (announcements).
 module.exports = {
   single: (field) => (req, res, next) => {
     multerUpload.single(field)(req, res, (err) => {

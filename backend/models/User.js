@@ -25,7 +25,6 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
-  // Failed OTP attempts for the current reset cycle (brute-force lockout).
   resetPasswordAttempts: {
     type: Number,
     default: 0

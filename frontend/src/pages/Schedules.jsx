@@ -8,9 +8,10 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import TopBar from '../components/TopBar';
 import '../styles/Schedules.css';
-import CasesTable from '../components/CasesTable';
-import RequestDetailsModal from '../components/RequestDetailsModal';
-import { MdOutlineDateRange, MdOutlineSchedule, MdOutlineCheckCircle } from "react-icons/md";
+import WorkflowTable from '../components/WorkflowTable';
+import RequestDetailsModal from '../components/CaseDetailsModal';
+import ServiceSummaryCards from '../components/ServiceSummaryCards';
+import PageLoader from '../components/PageLoader';
 
 function Schedules() {
   const [bizHours,setBizHours]=useState(bookingSettings());
@@ -96,33 +97,6 @@ function Schedules() {
         
         {/* ✅ BULLETPROOF MOBILE STYLES */}
         <style>{`
-          .schedules-stats-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px;
-            width: 100%;
-            margin-bottom: 30px;
-          }
-          .sched-stat-card {
-            background: white; padding: 20px; display: flex; align-items: center; gap: 15px; 
-            border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); border: 1px solid #e2e8f0;
-          }
-          
-          /* Colors applied to wrapper, not SVG */
-          .stat-icon-wrapper {
-            padding: 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-          }
-          .red-bg { background-color: #fef2f2; color: #C3151C; }
-          .blue-bg { background-color: #eff6ff; color: #3b82f6; }
-          .green-bg { background-color: #dcfce3; color: #16a34a; }
-
-          .stat-value {
-            margin: 0; font-size: 24px; color: #1e293b; font-weight: bold;
-          }
-          .stat-label {
-            margin: 0; font-size: 12px; color: #64748b; text-transform: uppercase; font-weight: bold;
-          }
-
           /* MOBILE OVERRIDES */
           @media (max-width: 768px) {
             .schedules-page-header {
@@ -150,54 +124,6 @@ function Schedules() {
               font-size: 14px !important;
             }
             
-            /* Stats Row Force Row */
-            .schedules-stats-row {
-              display: flex !important;
-              flex-direction: row !important;
-              justify-content: space-between !important;
-              gap: 8px !important;
-              width: 100% !important;
-            }
-            .sched-stat-card {
-              flex: 1 1 0px !important; 
-              flex-direction: row !important; 
-              padding: 12px 5px !important;
-              gap: 8px !important;
-              justify-content: center !important;
-              align-items: center !important;
-              min-width: 0 !important; 
-            }
-            
-            /* Remove padding from wrapper on mobile so SVG can breathe */
-            .stat-icon-wrapper {
-              padding: 0 !important;
-              background: transparent !important; 
-              flex: 0 0 24px !important; 
-              width: 24px !important;
-              height: 24px !important;
-              display: flex !important;
-              align-items: center !important;
-              justify-content: center !important;
-            }
-            .stat-icon-wrapper svg {
-              width: 24px !important;  
-              height: 24px !important;
-              display: block !important;
-            }
-            .stat-text-container {
-              display: flex !important;
-              align-items: center !important;
-              justify-content: center !important;
-              min-width: 0 !important;
-            }
-            .stat-value {
-              font-size: 20px !important; 
-              line-height: 1 !important;
-              margin: 0 !important;
-            }
-            .stat-label {
-              display: none !important; 
-            }
           }
         `}</style>
 
@@ -223,43 +149,13 @@ function Schedules() {
               </div>
             </div>
 
-            {/* ✅ FIXED STATS CARDS: Cleaned up SVGs */}
-            <div className="schedules-stats-row">
-              <div className="sched-stat-card">
-                <div className="stat-icon-wrapper red-bg">
-                  <MdOutlineDateRange size={32} />
-                </div>
-                <div className="stat-text-container">
-                  <h3 className="stat-value">{scheduledRequests.length}</h3>
-                  <p className="stat-label">Total Appointments</p>
-                </div>
-              </div>
-
-              <div className="sched-stat-card">
-                <div className="stat-icon-wrapper blue-bg">
-                  <MdOutlineSchedule size={32} />
-                </div>
-                <div className="stat-text-container">
-                  <h3 className="stat-value">{pendingCount}</h3>
-                  <p className="stat-label">Pending Requests</p>
-                </div>
-              </div>
-
-              <div className="sched-stat-card">
-                <div className="stat-icon-wrapper green-bg">
-                  <MdOutlineCheckCircle size={32} />
-                </div>
-                <div className="stat-text-container">
-                  <h3 className="stat-value">{completedCount}</h3>
-                  <p className="stat-label">Completed</p>
-                </div>
-              </div>
-            </div>
+            <ServiceSummaryCards kind="schedules" total={scheduledRequests.length} pending={pendingCount} completed={completedCount} />
 
             <div className="schedules-main-panel" style={{ width: '100%' }}>
-              <div style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: '10px' }}>
+              <div className="schedule-calendar-scroll" role="region" aria-label="Weekly appointment calendar" tabIndex={0}>
                 {calendarError && <p role="alert">{calendarError} <button onClick={loadCalendar}>Retry</button></p>}
-                {calendarReady && <div className="weekly-calendar" style={{ minWidth: '900px',gridTemplateRows:`60px repeat(${slots.length},75px)` }}>
+                {!calendarReady && !calendarError && <PageLoader label="Loading calendar…" />}
+                {calendarReady && <div className="weekly-calendar" style={{ minWidth: '900px',gridTemplateRows:`44px repeat(${slots.length},52px)` }}>
                   <div className="time-col-header"></div>
                   {weekDays.map((dateObj, index) => {
                     const today = new Date();
@@ -322,13 +218,17 @@ function Schedules() {
                         <div 
                           key={req._id} 
                           className={`cal-event ${colorClass}`} 
+                          role="button" tabIndex={0}
+                          aria-label={`${timeString} appointment for ${personName(req)}`}
+                          title={`${req.serviceName} · ${req.assignedCounselor || 'Unassigned'}`}
                           style={{ 
                             width: '100%',
-                            minHeight: '60px',
+                            minHeight: '44px',
+                            height: '100%',
                             cursor: 'pointer', 
                             display: 'flex', 
                             flexDirection: 'column', 
-                            padding: '6px',
+                            padding: '4px',
                             position: 'relative',
                             overflow: 'hidden',
                             justifyContent: 'flex-start',
@@ -336,19 +236,17 @@ function Schedules() {
                             borderRadius: '6px'
                           }}
                           onClick={() => setViewingRequest(req)}
+                          onKeyDown={event=>{if(event.key==='Enter' || event.key===' '){event.preventDefault();setViewingRequest(req);}}}
                         >
-                          <div style={{ fontSize: '10px', fontWeight: 'bold', marginBottom: '2px', opacity: 0.8, whiteSpace: 'nowrap' }}>
-                            {timeString}
+                          <div className="schedule-event-heading">
+                            <span>{timeString}</span><span className="schedule-event-counselor">{req.assignedCounselor && req.assignedCounselor !== 'Unassigned' ? req.assignedCounselor.split(' ')[0] : 'Unassigned'}</span>
                           </div>
                           <span style={{ fontSize: '12px', fontWeight: '900', lineHeight: '1.1', marginBottom: '2px', color: '#1a202c', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {personName(req)}
                           </span>
-                          <span style={{ fontSize: '9px', textTransform: 'uppercase', fontWeight: '600', letterSpacing: '0.3px', opacity: 0.7, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <span style={{ fontSize: '9px', lineHeight: '1.1', textTransform: 'uppercase', fontWeight: '600', letterSpacing: '0.3px', opacity: 0.7, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {req.serviceName}
                           </span>
-                          <div style={{ position: 'absolute', bottom: '4px', right: '4px', fontSize: '9px', background: 'rgba(255,255,255,0.85)', color: '#333', padding: '2px 5px', fontWeight: 'bold', border: '1px solid rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: '2px', borderRadius: '4px' }}>
-                            👤 {req.assignedCounselor !== 'Unassigned' ? req.assignedCounselor.split(' ')[0] : 'None'}
-                          </div>
                         </div>
                       );
                     };
@@ -414,9 +312,9 @@ function Schedules() {
                 </div>}
               </div> 
 
-              <div style={{ marginTop: '40px' }}>
-                <CasesTable 
-                  requests={scheduledRequests} 
+              <div style={{ marginTop: '24px' }}>
+                <WorkflowTable kind="schedules"
+                  requests={scheduledRequests} onUpdated={fetchRequests}
                   onView={setViewingRequest} 
                   title="All Scheduled Sessions / Pending Requests"
                 />
@@ -428,7 +326,7 @@ function Schedules() {
       </main>
 
       {viewingRequest && (
-        <RequestDetailsModal 
+        <RequestDetailsModal key={viewingRequest?._id || 'closed'}
           request={viewingRequest} 
           onClose={() => setViewingRequest(null)} 
           onStatusUpdate={fetchRequests} 

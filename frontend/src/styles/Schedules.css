@@ -121,6 +121,18 @@
 }
 
 /* --- CSS GRID CALENDAR --- */
+.schedule-calendar-scroll { width: 100%; max-height: clamp(300px, 55dvh, 560px); overflow: auto; scrollbar-width: thin; scrollbar-color: #a1a1a1 #f4f4f4; }
+.schedule-calendar-scroll:focus-visible { outline: 2px solid #c3151c; outline-offset: 3px; }
+.schedule-calendar-scroll .day-header, .schedule-calendar-scroll .time-col-header { position: sticky; top: 0; z-index: 4; }
+.schedule-calendar-scroll .time-col-header { left: 0; background: #f8fafc; z-index: 5; }
+.schedule-calendar-scroll .time-label { position: sticky; left: 0; z-index: 3; }
+.schedule-calendar-scroll .time-label, .schedule-calendar-scroll .grid-cell { min-height: 0; }
+.schedule-calendar-scroll .weekly-calendar { overflow: visible; }
+.schedule-calendar-scroll .day-header { padding: 6px 10px; line-height: 16px; background: #fff; }
+.schedule-calendar-scroll .time-label { color: #64748b; }
+.schedule-event-heading { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10px; line-height: 12px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; }
+.schedule-event-counselor { font-size: 9px; color: #475569; overflow: hidden; text-overflow: ellipsis; }
+.cal-event:focus-visible { outline: 2px solid #c3151c; outline-offset: -2px; }
 .weekly-calendar {
   display: grid;
   grid-template-columns: 60px repeat(7, 1fr);

@@ -1,3 +1,4 @@
+import PageLoader from '../components/PageLoader';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -182,7 +183,7 @@ const ManageDepartments = () => {
               </thead>
               <tbody>
                 {isLoading ? (
-                  <tr><td colSpan="4" style={{ padding: '20px', textAlign: 'center' }}>Loading departments...</td></tr>
+                  <tr><td colSpan="4"><PageLoader label="Loading departments…" /></td></tr>
                 ) : (
                   departments.map(dept => (
                     <tr key={dept._id} style={{ borderBottom: '1px solid #e5e7eb' }}>

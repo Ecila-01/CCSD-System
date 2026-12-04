@@ -52,7 +52,11 @@ const originalFetch = window.fetch.bind(window);
 window.fetch = (input, init = {}) => {
   const url = typeof input === "string" ? input : (input && input.url) || "";
   let nextInit = init;
-  if (isApiUrl(url)) {
+  // Client auth handles its own session; invalid client credentials must not
+  // clear an existing staff session or redirect away from the login dialog.
+  const method = (init.method || (typeof input !== 'string' && input.method) || 'GET').toUpperCase();
+  const clientEndpoint = /\/api\/client-auth(?:\/|$)/.test(url) || (method==='POST' && /\/api\/requests\/?(?:\?|$)/.test(url));
+  if (isApiUrl(url) && !clientEndpoint) {
     const token = localStorage.getItem("token");
     const headers = new Headers(
       init.headers || (typeof input !== "string" && input.headers) || {}
@@ -63,7 +67,7 @@ window.fetch = (input, init = {}) => {
     nextInit = { ...init, headers };
   }
   return originalFetch(input, nextInit).then((res) => {
-    if (res.status === 401 && isApiUrl(url)) handleUnauthorized();
+    if (res.status === 401 && isApiUrl(url) && !clientEndpoint) handleUnauthorized();
     return res;
   });
 };

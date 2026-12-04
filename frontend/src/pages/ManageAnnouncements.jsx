@@ -1,3 +1,4 @@
+import PageLoader from '../components/PageLoader';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Sidebar from '../components/Sidebar';
@@ -297,7 +298,7 @@ const handleBulkRestore = async () => {
             </div>
           </div>
           <div className="announcement-grid">
-            {isLoading ? <p style={{ padding: '20px', color: '#888' }}>Loading...</p> : announcements
+            {isLoading ? <PageLoader label="Loading announcements…" /> : announcements
               .filter(ann => filter === 'All' || ann.status === filter)
               .map(ann => (
               <div key={ann._id} className={`ann-card ${selectedIds.includes(ann._id) ? 'selected' : ''}`}>

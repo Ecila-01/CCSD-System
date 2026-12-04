@@ -8,7 +8,6 @@ import {
   MdOutlineWorkOutline,
   MdInfoOutline,
   MdOutlineLogout,
-  MdOutlineAssignment,
   MdOutlineCategory,
   MdOutlineBarChart,
   MdOutlineAccountCircle,
@@ -16,7 +15,9 @@ import {
   MdMenu,
   MdClose,
   MdOutlineSettings,
-  MdOutlineAdminPanelSettings,
+  MdOutlineForum,
+  MdOutlineAltRoute,
+  MdOutlineWorkspacePremium,
 } from 'react-icons/md';
 import '../styles/Sidebar.css';
 import ubLogo from '../assets/darkUBlogo.png';
@@ -87,8 +88,14 @@ const Sidebar = () => {
           <NavLink to="/schedules" className="sidebar-link">
             <MdOutlineCalendarMonth /> Schedules
           </NavLink>
+          <NavLink to="/consultations" className="sidebar-link">
+            <MdOutlineForum /> Consultations
+          </NavLink>
           <NavLink to="/referrals" className="sidebar-link">
-            <MdOutlineAssignment /> Referrals
+            <MdOutlineAltRoute /> Referrals
+          </NavLink>
+          <NavLink to="/good-moral" className="sidebar-link">
+            <MdOutlineWorkspacePremium /> Good Moral
           </NavLink>
           <NavLink to="/reports" className="sidebar-link">
             <MdOutlineBarChart /> Reports

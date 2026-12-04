@@ -1,3 +1,4 @@
+import { counselorKey } from '../utils/counselorIdentity';
 import {personName} from '../utils/displayName';
 import React, { useState, useEffect, useRef } from 'react';
 import Select from 'react-select'; 
@@ -6,7 +7,8 @@ import { matchesStudent, sortCases, studentName } from '../utils/caseQueue';
 import CasePriorityControl from './CasePriorityControl';
 import { statusLabel } from '../utils/statusLabel';
 
-const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", itemsPerPage = 10, targetId, targetVisit }) => {
+const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", itemsPerPage = 10, targetId: targetSessionId, targetVisit }) => {
+  const targetId = requests.find(row=>row._id===targetSessionId || row.sessions?.some(session=>session._id===targetSessionId))?._id || targetSessionId;
   const positioned=useRef(null),flashed=useRef(null);
   const [highlighted,setHighlighted]=useState(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -71,17 +73,17 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
   const caseOptions = buildOptions([...new Set(requests.map(r => r.serviceName))].filter(Boolean), "CASES");
   // ✅ NEW: Build options for Departments
   const departmentOptions = buildOptions([...new Set(requests.map(r => getDepartment(r.requestData)))].filter(c => c !== "N/A"), "DEPARTMENT");
-  const statusOptions = buildOptions([...new Set(requests.map(r => r.status))].filter(Boolean), "STATUS")
+  const statusOptions = buildOptions([...new Set(requests.map(r => r.caseLabel || r.status))].filter(Boolean), "STATUS")
     .map(option => ({ ...option, label: statusLabel(option.label) }));
-  const counselorOptions = buildOptions([...new Set(requests.map(r => r.assignedCounselor || 'Unassigned'))], "COUNSELOR");
+  const counselorOptions = [{value:'',label:'COUNSELOR (ALL)'},...[...new Map(requests.map(row=>[counselorKey(row),{value:counselorKey(row),label:row.assignedCounselor || 'Unassigned'}])).values()]];
 
   // --- THE MASTER FILTER ---
   const filteredRequests = requests.filter(req => {
     const matchName = matchesStudent(req, searchName);
     const matchCase = filterCase === '' || req.serviceName === filterCase;
     const matchDepartment = filterDepartment === '' || getDepartment(req.requestData) === filterDepartment; // ✅ Filter by Dept
-    const matchStatus = filterStatus === '' || req.status === filterStatus;
-    const matchCounselor = filterCounselor === '' || (req.assignedCounselor || 'Unassigned') === filterCounselor;
+    const matchStatus = filterStatus === '' || (req.caseLabel || req.status) === filterStatus;
+    const matchCounselor = filterCounselor === '' || counselorKey(req) === filterCounselor;
     
     return matchName && matchCase && matchDepartment && matchStatus && matchCounselor;
   });
@@ -95,13 +97,13 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
 
   useEffect(()=>{
     const visit=targetId+':'+targetVisit;
-    if(!targetId || positioned.current===visit || !requests.some(r=>r._id===targetId))return;
-    const frame=requestAnimationFrame(()=>{positioned.current=visit;setFilterCase('');setFilterDepartment('');setFilterStatus('');setFilterCounselor('');setSearchName('');const index=sortCases(requests,sortOrder).findIndex(r=>r._id===targetId);if(index>=0)setCurrentPage(Math.floor(index/itemsPerPage)+1);});
+    if(!targetId || positioned.current===visit || !requests.some(r=>r._id===targetId || r.sessions?.some(session=>session._id===targetId)))return;
+    const frame=requestAnimationFrame(()=>{positioned.current=visit;setFilterCase('');setFilterDepartment('');setFilterStatus('');setFilterCounselor('');setSearchName('');const index=sortCases(requests,sortOrder).findIndex(r=>r._id===targetId || r.sessions?.some(session=>session._id===targetId));if(index>=0)setCurrentPage(Math.floor(index/itemsPerPage)+1);});
     return()=>cancelAnimationFrame(frame);
   },[targetId,targetVisit,requests,sortOrder,itemsPerPage]);
   useEffect(()=>{
     const visit=targetId+':'+targetVisit;
-    if(!targetId || flashed.current===visit || !currentRequests.some(r=>r._id===targetId))return;
+    if(!targetId || flashed.current===visit || !currentRequests.some(r=>r._id===targetId || r.sessions?.some(session=>session._id===targetId)))return;
     const frame=requestAnimationFrame(()=>{flashed.current=visit;setHighlighted(targetId);document.getElementById('case-'+targetId)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});});
     return()=>cancelAnimationFrame(frame);
   },[targetId,targetVisit,safePage,requests,currentRequests]);
@@ -145,7 +147,7 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
 
   return (
     <div className="cases-table-container">
-      {targetId && requests.length>0 && !requests.some(r=>r._id===targetId) && <p role="status">This case is no longer available to your account.</p>}
+      {targetId && requests.length>0 && !requests.some(r=>r._id===targetId || r.sessions?.some(session=>session._id===targetId)) && <p role="status">This case is no longer available to your account.</p>}
       <div className="table-header">
         <h3 style={{ fontSize: '18px', color: '#1e293b' }}>{title}</h3>
         <div className="case-table-tools">
@@ -164,7 +166,7 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
             </th>
             
             <th style={{ padding: '16px 20px' }}>
-              <span style={plainHeaderStyle}>Student Name</span>
+              <span style={plainHeaderStyle}>NAME</span>
             </th>
             
             <th style={{ padding: '16px 10px', minWidth: '160px' }}>
@@ -179,7 +181,7 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
             </th>
             
             {dateHeader('submitted', 'Submitted')}
-            {dateHeader('appointment', 'Appointment')}
+            {dateHeader('appointment', requests.some(r=>r.sessions) ? 'Next session' : 'Appointment')}
             
             <th style={{ padding: '16px 10px', minWidth: '150px' }}>
               <Select options={statusOptions} styles={headerSelectStyles} menuPortalTarget={document.body} menuPosition="fixed" isSearchable={true} value={statusOptions.find(o => o.value === filterStatus)} onChange={(option) => {setCurrentPage(1);setFilterStatus(option ? option.value : '');}} />
@@ -200,6 +202,7 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
                 <span className="service-badge" style={{ backgroundColor: getServiceColor(req.serviceName).bg, color: getServiceColor(req.serviceName).text, padding: '6px 12px', borderRadius: '20px', fontSize: '11px', fontWeight: 'bold' }}>
                   {req.serviceName}
                 </span>
+                {req.sessions && <span className="case-time">{req.sessionCount} {req.sessionCount===1?'session':'sessions'}</span>}
               </td>
               <td style={{ padding: '16px 20px' }}>
                 {req.serviceName?.trim().toUpperCase() === "REFERRAL" ? (
@@ -223,13 +226,14 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
               </td>
               <td style={{ padding: '16px 20px' }}>
                 {!req.requiresSchedule ? <span className="case-time">Not required</span>
+                  : req.caseStatus === 'Closed' ? <span className="case-time">No upcoming session</span>
                   : !req.appointmentDate ? <span className="case-time">Not scheduled</span>
                   : <><span className="case-date">{formatDate(`${req.appointmentDate}T00:00:00+08:00`)}</span>
                     <span className="case-time">{req.timeSlot ? formatTime(`${req.appointmentDate}T${req.timeSlot}:00+08:00`) : 'Time not recorded'}</span></>}
               </td>
               <td style={{ padding: '16px 20px' }}>
                 <span className={`case-status-badge ${req.status.toLowerCase().replace(/\s+/g, '-')}`}>
-                  {statusLabel(req.status)}
+                  {req.caseLabel || statusLabel(req.status)}
                 </span>
                 {req.priority === 'Urgent' && <span className="case-urgent-badge">Urgent</span>}
               </td>
@@ -244,7 +248,7 @@ const CasesTable = ({ requests, onView, onUpdated, title = "Updated Cases", item
                 <button onClick={() => onView(req)} style={{ padding: '6px 16px', background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>
                   Open
                 </button>
-                <CasePriorityControl request={req} onUpdated={onUpdated} compact />
+                <CasePriorityControl request={req.sessions?.find(session=>session._id===req.sessionId) || req} onUpdated={onUpdated} compact />
                 </div>
               </td>
             </tr>

@@ -1,4 +1,4 @@
-export const completedStatus = status => ['Completed', 'Resolved', 'Issued'].includes(status);
+export const completedStatus = status => status === 'Completed';
 
 export function reportDate(request, type) {
   if (type === 'overall') return request.createdAt;

@@ -1,3 +1,4 @@
+import PageLoader from '../components/PageLoader';
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import "../styles/About.css";
@@ -68,7 +69,7 @@ export default function About() {
     if (el && !fadeRefs.current.includes(el)) fadeRefs.current.push(el);
   };
 
-  if (isLoading) return null;
+  if (isLoading) return <PageLoader label="Loading about CCSD…" />;
 
   const { teamMembers } = aboutData;
   const director = teamMembers.filter(m => m.hierarchyLevel === 1);

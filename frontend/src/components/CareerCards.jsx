@@ -1,3 +1,4 @@
+import PageLoader from './PageLoader';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../styles/AnnouncementCards.css';
@@ -36,15 +37,7 @@ export default function CareerCards() {
     }
   };
 
-  if (loading) {
-    return (
-      <section className="announcements-section">
-        <div style={{ textAlign: 'center', padding: '50px', color: '#666' }}>
-          Loading career updates...
-        </div>
-      </section>
-    );
-  }
+  if (loading) return <section className="announcements-section"><PageLoader label="Loading careers…" /></section>;
 
   const handleReadMore = (e, career) => {
     e.preventDefault();

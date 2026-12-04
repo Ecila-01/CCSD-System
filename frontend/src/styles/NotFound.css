@@ -1,0 +1,12 @@
+.not-found-page { min-height: 65vh; display: flex; align-items: center; justify-content: center; padding: 64px 24px; box-sizing: border-box; }
+.not-found-page > div { width: 100%; max-width: 720px; }
+.not-found-page h1 { color: #c00000; font-size: clamp(28px, 4vw, 42px); line-height: 1.25; margin: 0 0 20px; text-wrap: balance; }
+.not-found-page h1:focus { outline: none; }
+.not-found-page p { max-width: 54ch; color: #555; font-size: 16px; line-height: 1.7; margin: 0 0 28px; }
+.not-found-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.not-found-actions a { display: inline-flex; min-height: 44px; align-items: center; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
+.not-found-home { background: #c00000; color: #fff; padding: 0 22px; text-decoration: none; }
+.not-found-home:hover { background: #a00000; color: #fff; }
+.not-found-services { color: #c00000; }
+.not-found-actions a:focus-visible { outline: 2px solid #c00000; outline-offset: 4px; }
+@media (max-width: 600px) { .not-found-page { padding: 48px 24px; } }

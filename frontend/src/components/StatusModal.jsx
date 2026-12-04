@@ -1,5 +1,6 @@
 import React from 'react';
-import { MdDeleteOutline, MdCheckCircle, MdError, MdHelpOutline, MdPending } from "react-icons/md";
+import { MdDeleteOutline, MdCheckCircle, MdError, MdHelpOutline } from "react-icons/md";
+import PageLoader from './PageLoader';
 import '../styles/StatusModal.css';
 
 const StatusModal = ({ isOpen, type, title, message, onConfirm, onCancel }) => {
@@ -22,7 +23,7 @@ const StatusModal = ({ isOpen, type, title, message, onConfirm, onCancel }) => {
     },
     success: { icon: <MdCheckCircle color="#22c55e" />, btnClass: 'btn-success', colorClass: 'status-green', showCancel: false },
     error: { icon: <MdError color="#ef4444" />, btnClass: 'btn-error', colorClass: 'status-red',  showCancel: false },
-    loading: { icon: <MdPending className="spin" color="#64748b" />, btnClass: 'hidden', colorClass: 'status-blue', showCancel: false }
+    loading: { btnClass: 'hidden', showCancel: false }
   };
 
   const current = config[type] || config.confirm;
@@ -30,8 +31,7 @@ const StatusModal = ({ isOpen, type, title, message, onConfirm, onCancel }) => {
   return (
     <div className="status-modal-overlay">
       <div className="status-modal-card">
-        <div className={`status-icon ${current.colorClass}`}>{current.icon}</div>
-        <h3>{title}</h3>
+        {type==='loading' ? <PageLoader compact label={title || 'Loading…'} /> : <><div className={`status-icon ${current.colorClass}`}>{current.icon}</div><h3>{title}</h3></>}
         <p>{message}</p>
         
         <div className="status-modal-footer">

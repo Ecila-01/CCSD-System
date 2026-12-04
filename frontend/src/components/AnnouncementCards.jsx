@@ -1,3 +1,4 @@
+import PageLoader from './PageLoader';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../styles/AnnouncementCards.css';
@@ -36,15 +37,8 @@ export default function AnnouncementCards() {
     }
   };
 
-  if (loading) {
-    return (
-      <section className="announcements-section">
-        <div style={{ textAlign: 'center', padding: '50px', color: '#666' }}>
-          Loading latest news...
-        </div>
-      </section>
-    );
-  }
+  if (loading) return <section className="announcements-section"><PageLoader label="Loading announcements…" /></section>;
+
   const handleReadMore = (e, ann) => {
     e.preventDefault();
     setSelectedAnn(ann);

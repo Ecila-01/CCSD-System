@@ -1,6 +1,9 @@
+import { assignedTo, counselorKey } from '../utils/counselorIdentity';
+import StaffPageLoader from '../components/StaffPageLoader';
 import {personName} from '../utils/displayName';
 import useRequests from '../hooks/useRequests';
 import RequestLoadState from '../components/RequestLoadState';
+import { groupCaseSessions } from '../../../shared/followUpPolicy.mjs';
 import {reportDate,reportMonth,completedStatus} from '../utils/reportDates';
 import React, { useState, useMemo, useRef } from 'react';
 import Sidebar from '../components/Sidebar';
@@ -27,8 +30,8 @@ const parseMonthValue = (val) => {
 const COLORS = ['#c00000', '#1e293b', '#e2b05f', '#475569', '#0284c7', '#16a34a', '#d97706'];
 
 const statusType = (status) => {
-  if (['Completed', 'Resolved', 'Issued'].includes(status)) return 'completed';
-  if (['Declined', 'Cancelled', 'No-Show'].includes(status)) return 'declined';
+  if (status === 'Completed') return 'completed';
+  if (status === 'Cancelled') return 'declined';
   return 'pending';
 };
 
@@ -48,6 +51,8 @@ function Reports() {
   const [casePage, setCasePage]   = useState(1);
   const [exporting, setExporting] = useState(null); // 'word' | 'excel' | null
   const CASE_PAGE_SIZE = 20;
+  const [countUnit, setCountUnit] = useState('cases');
+  const reportRows = useMemo(() => countUnit === 'cases' ? groupCaseSessions(requests) : requests, [requests, countUnit]);
 
   const now = new Date();
 
@@ -66,12 +71,12 @@ function Reports() {
 
   // ── filtered requests within the selected month range ──────────────────────
   const filtered = useMemo(() => {
-    return requests.filter(r => {const month=reportMonth(reportDate(r,reportType));return month && month>=startMonth && month<=endMonth;});
-  }, [requests,startMonth,endMonth,reportType]);
+    return reportRows.filter(r => {const month=reportMonth(reportDate(r,reportType));return month && month>=startMonth && month<=endMonth;});
+  }, [reportRows,startMonth,endMonth,reportType]);
 
   // Requests belonging to the current counselor within the range
   const myFiltered = useMemo(() =>
-    filtered.filter(r => r.assignedCounselor === user?.name),
+    filtered.filter(r => assignedTo(r,user)),
     [filtered, user]
   );
 
@@ -127,9 +132,9 @@ function Reports() {
     // Counselor table
     const cMap = {};
     filtered.forEach(r => {
-      const c = r.assignedCounselor && r.assignedCounselor !== 'Unassigned' ? r.assignedCounselor : null;
+      const c = r.assignedCounselor && r.assignedCounselor !== 'Unassigned' ? counselorKey(r) : null;
       if (!c) return;
-      if (!cMap[c]) cMap[c] = { name: c, total: 0, completed: 0, pending: 0, declined: 0 };
+      if (!cMap[c]) cMap[c] = { id:c, name: r.assignedCounselor, total: 0, completed: 0, pending: 0, declined: 0 };
       cMap[c].total++;
       cMap[c][statusType(r.status)]++;
     });
@@ -158,7 +163,7 @@ function Reports() {
     const reqs   = reportType === 'overall' ? filtered    : myFiltered;
 
     const kpis = [
-      { label: 'TOTAL REQUESTS',       value: reqs.length },
+      { label: countUnit === 'cases' ? 'TOTAL CASES' : 'TOTAL SESSIONS', value: reqs.length },
       { label: 'COMPLETED',             value: stats.completed.length },
       { label: 'PENDING / IN-PROGRESS', value: stats.pending.length },
       { label: 'CANCELLED',  value: stats.declined.length },
@@ -170,6 +175,7 @@ function Reports() {
 
     return {
       reportType,
+      countUnit,
       kpis,
       servicesTable:  stats.servicesTable,
       monthlyTrend:   stats.monthlyTrend,
@@ -177,7 +183,7 @@ function Reports() {
         ? { counselorTable: overallStats.counselorTable }
         : { weeks: myStats.weeks }),
     };
-  }, [reportType, overallStats, myStats, filtered, myFiltered]);
+  }, [reportType, countUnit, overallStats, myStats, filtered, myFiltered]);
 
   const getReportTitle = () =>
     reportType === 'overall'
@@ -198,9 +204,9 @@ function Reports() {
   })();
 
   if(error && !requests.length)return <div><Sidebar/><main className="main-content"><TopBar/><RequestLoadState error={error} onRetry={refresh}/></main></div>;
-  if (isLoading) return <div style={{ padding: '50px', textAlign: 'center' }}>Loading Report Data…</div>;
+  if (isLoading) return <StaffPageLoader label="Loading reports…" />;
 
-  const undatedCompletions=requests.filter(r=>r.assignedCounselor===user?.name && completedStatus(r.status) && !reportDate(r,'accomplishment')).length;
+  const undatedCompletions=reportRows.filter(r=>assignedTo(r,user) && completedStatus(r.status) && !reportDate(r,'accomplishment')).length;
   const activeReqs = reportType === 'overall' ? filtered   : myFiltered;
   const activeStats = reportType === 'overall' ? overallStats : myStats;
 
@@ -213,12 +219,14 @@ function Reports() {
         cases: activeReqs.map(r => ({
           date: new Date(reportDate(r,reportType)).toLocaleDateString('en-US',{timeZone:'Asia/Manila'}),
           client: getClientName(r),
+          caseId: String(r.rootCaseId || r.caseRootId || r._id),
+          sessionNumber: countUnit === 'sessions' ? r.sessionNumber || 1 : '',
           service: r.serviceName || 'N/A',
           assignedTo: r.assignedCounselor || 'Unassigned',
           status: r.status,
         })),
-        reportTitle: getReportTitle(),
-        filename: getFilename(),
+        reportTitle: getReportTitle() + (countUnit === 'cases' ? ' — Cases' : ' — Sessions'),
+        filename: getFilename() + '-' + countUnit,
         generatedBy: user?.name ?? 'Staff',
         chartEl: pdfRef.current,
       };
@@ -239,7 +247,7 @@ function Reports() {
         <RequestLoadState error={error} onRetry={refresh} />
 
         <section className="reports-view">
-          {reportType==='accomplishment' && undatedCompletions>0 && <p role="status">{undatedCompletions} completed case(s) have no recorded completion date and are excluded from this report.</p>}
+          {reportType==='accomplishment' && undatedCompletions>0 && <p role="status">{undatedCompletions} completed {countUnit} have no recorded completion date and are excluded from this report.</p>}
 
           {/* ── Controls ── */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '20px' }}>
@@ -261,6 +269,7 @@ function Reports() {
 
               {/* Month range */}
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <label style={labelStyle}>Count<select aria-label="Report count" value={countUnit} onChange={event=>{setCountUnit(event.target.value);setCasePage(1);}} style={monthInput}><option value="cases">Cases</option><option value="sessions">Sessions</option></select></label>
                 <label style={labelStyle}>
                   From
                   <input type="month" value={startMonth} max={endMonth}
@@ -281,8 +290,8 @@ function Reports() {
                 pdfItem={
                   <PDFExportButton
                     statsData={pdfStatsData}
-                    filename={getFilename()}
-                    reportTitle={getReportTitle()}
+                    filename={getFilename() + '-' + countUnit}
+                    reportTitle={getReportTitle() + (countUnit === 'cases' ? ' — Cases' : ' — Sessions')}
                     generatedBy={user?.name ?? 'Staff'}
                   />
                 }
@@ -296,12 +305,13 @@ function Reports() {
           <div ref={pdfRef} style={{ backgroundColor: 'white', borderRadius: '8px', padding: '24px' }}>
 
             <p style={{ margin: '0 0 16px 0', fontSize: '12px', color: '#94a3b8' }}>
-              Period: {prettyRange} · {activeReqs.length} total request{activeReqs.length !== 1 ? 's' : ''}
+              Period: {prettyRange} · {activeReqs.length} total {countUnit}
             </p>
+            <p style={{fontSize:'12px',color:'#555'}}>{countUnit === 'cases' ? 'Each linked case counts once. Narrative reports use the first submission date; accomplishments use the latest session outcome.' : 'Each appointment/session counts separately, including follow-ups.'}</p>
 
             {/* KPI row */}
             <div style={kpiRow}>
-              <KPI label="Total Requests"        value={activeReqs.length}                  color="#0284c7" />
+              <KPI label={countUnit === 'cases' ? 'Total Cases' : 'Total Sessions'}        value={activeReqs.length}                  color="#0284c7" />
               <KPI label="Completed"             value={activeStats.completed.length}        color="#16a34a" />
               <KPI label="Pending / In-Progress" value={activeStats.pending.length}          color="#f59e0b" />
               <KPI label="Cancelled"  value={activeStats.declined.length}         color="#dc2626" />
@@ -406,7 +416,7 @@ function Reports() {
               <div style={{ backgroundColor: 'white', borderRadius: '8px', padding: '24px', marginTop: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
                   <h4 style={{ ...subTitle, margin: 0 }}>
-                    {reportType === 'overall' ? 'Full Case Log' : 'My Case Log'}
+                    {reportType === 'overall' ? 'Full' : 'My'} {countUnit === 'cases' ? 'Case Log' : 'Session Log'}
                   </h4>
                   <span style={{ fontSize: '12px', color: '#64748b' }}>
                     {activeReqs.length} record{activeReqs.length !== 1 ? 's' : ''}
@@ -420,6 +430,7 @@ function Reports() {
                         <tr>
                           <th style={th}>{reportType==='overall'?'Submitted':'Status date'}</th>
                           <th style={th}>Client Name</th>
+                          <th style={th}>{countUnit === 'cases' ? 'Case reference' : 'Case / session'}</th>
                           <th style={th}>Service</th>
                           {reportType === 'overall' && <th style={th}>Assigned To</th>}
                           <th style={th}>Status</th>
@@ -430,6 +441,7 @@ function Reports() {
                           <tr key={r._id || i} style={i % 2 === 0 ? trEven : {}}>
                             <td style={td}>{new Date(reportDate(r,reportType)).toLocaleDateString('en-US',{timeZone:'Asia/Manila'})}</td>
                             <td style={td}>{getClientName(r)}</td>
+                            <td style={{...td,overflowWrap:'anywhere'}}>{String(r.rootCaseId || r.caseRootId || r._id)}{countUnit === 'sessions' && <div>Session {r.sessionNumber || 1}</div>}</td>
                             <td style={td}>{r.serviceName || 'N/A'}</td>
                             {reportType === 'overall' && <td style={td}>{r.assignedCounselor || 'Unassigned'}</td>}
                             <td style={{ ...td, fontWeight: 600, color: statusColor(r.status) }}>{r.status}</td>
@@ -437,7 +449,7 @@ function Reports() {
                         ))}
                       </tbody>
                     </table>
-                  ) : <p style={{ color: '#64748b', margin: 0 }}>No cases in this period.</p>}
+                  ) : <p style={{ color: '#64748b', margin: 0 }}>No records in this period.</p>}
                 </div>
                 {totalPages > 1 && (
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '16px' }}>

@@ -1,3 +1,4 @@
+import PageLoader from '../components/PageLoader';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -157,7 +158,7 @@ const ManageCounselors = () => {
                 </tr>
               </thead>
               <tbody>
-                {users.map(u => (
+                {isLoading ? <tr><td colSpan="4"><PageLoader label="Loading staff accounts…" /></td></tr> : users.map(u => (
                   <tr key={u._id} style={{ borderBottom: '1px solid #e5e7eb' }}>
                     <td style={tdStyle}><b>{u.name}</b><br/><small style={{color: '#64748b'}}>{u.role.toUpperCase()}</small></td>
                     <td style={tdStyle}>{u.email}</td>

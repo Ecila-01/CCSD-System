@@ -3,8 +3,8 @@ import { MdOutlineAccessTime, MdOutlineCheckCircleOutline, MdOutlinePendingActio
 
 const StatsGrid = ({ requests }) => {
   const totalCases    = requests.length;
-  const resolvedCases = requests.filter(req => req.status === 'Completed').length;
-  const pendingCases  = requests.filter(req => req.status === 'Pending').length;
+  const resolvedCases = requests.filter(req => req.status === 'Completed' && req.caseStatus !== 'Ongoing').length;
+  const pendingCases  = requests.filter(req => req.hasPendingSession ?? req.status === 'Pending').length;
 
   const stats = [
     {

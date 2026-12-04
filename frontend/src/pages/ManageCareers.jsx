@@ -1,3 +1,4 @@
+import PageLoader from '../components/PageLoader';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import Sidebar from '../components/Sidebar';
@@ -288,7 +289,7 @@ function ManageCareers() {
           </div>
 
           <div className="announcement-grid">
-            {isLoading ? <p style={{ padding: '20px', color: '#888' }}>Loading...</p> : careers
+            {isLoading ? <PageLoader label="Loading careers…" /> : careers
               .filter(c => filter === 'All' || c.status === filter)
               .map(career => (
               <div key={career._id} className={`ann-card ${selectedIds.includes(career._id) ? 'selected' : ''}`}>

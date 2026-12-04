@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { MdDownload } from "react-icons/md";
-import { jsPDF } from 'jspdf';
 
 /**
  * Generates a clean A4 PDF from plain data — no html2canvas screenshotting.
@@ -14,11 +13,21 @@ import { jsPDF } from 'jspdf';
 const PDFExportButton = ({ statsData, filename, reportTitle, generatedBy }) => {
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const generatePDF = () => {
+  const generatePDF = async () => {
     if (!statsData) return;
     setIsGenerating(true);
 
+    // Open during the click, before loading the exporter, so browsers retain
+    // the user gesture needed to allow the report preview tab.
+    const preview = window.open('', '_blank');
+    if (!preview) {
+      alert('Please allow pop-ups to view the PDF.');
+      setIsGenerating(false);
+      return;
+    }
+
     try {
+      const { jsPDF } = await import('jspdf');
       const pdf = new jsPDF('p', 'mm', 'a4');
       const PW = 210, PH = 297, M = 15, CW = PW - M * 2;
       let y = M;
@@ -176,7 +185,7 @@ const PDFExportButton = ({ statsData, filename, reportTitle, generatedBy }) => {
 
         // legend
         const ly = y + CH + 7;
-        [['Completed',[22,163,74]],['Declined',[220,38,38]],['Pending',[245,158,11]]].forEach(([lbl,[r,g,b]],i) => {
+        [['Completed',[22,163,74]],['Cancelled',[220,38,38]],['Pending',[245,158,11]]].forEach(([lbl,[r,g,b]],i) => {
           const lx = M + i*42;
           pdf.setFillColor(r,g,b); pdf.rect(lx, ly-2.5, 3.5, 3, 'F');
           pdf.setFontSize(6); pdf.setTextColor(71,85,105); pdf.text(lbl, lx+5, ly);
@@ -238,9 +247,9 @@ const PDFExportButton = ({ statsData, filename, reportTitle, generatedBy }) => {
       footer();
 
       const url = URL.createObjectURL(pdf.output('blob'));
-      const w = window.open(url, '_blank');
-      if (!w) alert('Please allow pop-ups to view the PDF.');
+      preview.location.replace(url);
     } catch (err) {
+      preview.close();
       console.error('PDF generation failed:', err);
       alert('PDF generation failed: ' + err.message);
     } finally {

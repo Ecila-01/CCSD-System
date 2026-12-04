@@ -462,9 +462,12 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
                               {(() => {
                                 const apptDateField = service.fields.find(f => f.purpose === 'appointmentDate');
                                 const selDate = apptDateField ? formData[apptDateField.name] : "";
+                                if (apptDateField && !selDate) {
+                                  return <p className="time-pill-notice" role="status">Select a preferred date to see available times.</p>;
+                                }
                                 const openSlots = timeSlots.filter(slot => !isSlotClosed(selDate, slot.value) && futureSlot(selDate, slot.value, now));
                                 if (openSlots.length === 0) {
-                                  return <p style={{ color: '#b91c1c', fontSize: '13px', margin: 0 }}>No available times for the selected date. Please choose another day.</p>;
+                                  return <p className="time-pill-notice time-pill-notice-unavailable" role="status">No available times for the selected date. Please choose another day.</p>;
                                 }
                                 return openSlots.map((slot) => {
                                   const isSelected = formData[field.name] === slot.value;

@@ -216,6 +216,19 @@ input[type="text"]:focus, input[type="email"]:focus, input[type="date"]:focus, i
   margin-top: 5px;
 }
 
+.time-pill-notice {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  color: #546275;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.time-pill-notice-unavailable {
+  color: #b91c1c;
+}
+
 .time-pill {
   display: flex;
   align-items: center;

@@ -21,18 +21,18 @@ function acquire(email) {
  return () => inFlight.delete(email);
 }
 function rejection(duplicate, latest, now = Date.now()) {
- if (duplicate) return {status:409,code:'REPEATED_SUBMISSION',retryAfter:Math.max(1,Math.ceil((new Date(duplicate.createdAt).getTime()+300000-now)/1000)),message:'This request was already submitted. Please check your email for its tracking link.'};
+ if (duplicate) return {status:409,code:'REPEATED_SUBMISSION',retryAfter:Math.max(1,Math.ceil((new Date(duplicate.createdAt).getTime()+300000-now)/1000)),message:'This request was already submitted. Please check My Requests in your client account.'};
  if (latest) return {status:429,code:'SUBMISSION_COOLDOWN',retryAfter:Math.max(1,Math.ceil((new Date(latest.createdAt).getTime()+60000-now)/1000)),message:'Please wait a minute after your last submission before sending another request.'};
  return null;
 }
-async function checkRecent(Model, email, hash, now = Date.now()) {
+async function checkRecent(Model, email, hash, now = Date.now(), submitterId) {
  const escaped=email.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const emailPattern=new RegExp(`^\\s*${escaped}\\s*$`,'i');
  const [duplicate,latest]=await Promise.all([
   Model.findOne({submissionFingerprint:hash,createdAt:{$gt:new Date(now-300000)}}).select('createdAt'),
-  Model.findOne({$or:[{submitterEmailNormalized:email},
+  Model.findOne({...(submitterId ? {submittedByClientId:submitterId} : {$or:[{submitterEmailNormalized:email},
    {$and:[{studentEmail:emailPattern},{serviceName:{$not:/^\s*referral\s*$/i}}]},
-   {referrerEmail:emailPattern}],createdAt:{$gt:new Date(now-60000)}}).sort({createdAt:-1}).select('createdAt')
+   {referrerEmail:emailPattern}]}),createdAt:{$gt:new Date(now-60000)}}).sort({createdAt:-1}).select('createdAt')
  ]);
  return rejection(duplicate,latest,now);
 }

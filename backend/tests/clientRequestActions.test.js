@@ -1,0 +1,73 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
+const crypto = require('node:crypto');
+
+test('client actions require verified ownership, guard state changes, validate schedules, and expose no guest access', async t => {
+  const previous = process.env.JWT_SECRET;process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
+  t.after(() => { if (previous === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = previous; });
+  const express = require('express');
+  const Client = require('../models/ClientAccount'), Service = require('../models/Service'), Request = require('../models/ServiceRequest'), Staff = require('../models/StaffAccount'), Settings = require('../models/SystemSettings');
+  const owner = '000000000000000000000001', other = '000000000000000000000002', id = '000000000000000000000003';
+  const profile = { _id: owner, active: true, emailVerifiedAt: new Date(), authVersion: 0, firstName: 'Ana', middleName: 'Maria', lastName: 'Cruz', email: 'ana@s.ubaguio.edu', department: 'SIT' };
+  const chain = rows => ({ select() { return this; }, lean: async () => rows });
+  t.mock.method(Client, 'findById', value => ({ select: async () => ({ ...profile, _id: value }) }));
+  t.mock.method(Client, 'find', () => chain([profile]));
+  t.mock.method(Service, 'find', () => chain([]));
+  t.mock.method(Staff, 'find', async () => []);
+  let closed = false;
+  t.mock.method(Settings,'findOne',async()=>({businessHoursStart:8,businessHoursEnd:16,slotIntervalMinutes:30,workingDays:[1,2,3,4,5],officeClosures:closed?[{date,allDay:true}]:[]}));
+  let row = { _id: id, submittedByClientId: owner, serviceName: 'Counselling', requiresSchedule: true, status: 'Reschedule Requested', appointmentDate: '2000-01-01', timeSlot: '09:00', statusUpdates: [] };
+  const owns = query => String(query.submittedByClientId) === String(row.submittedByClientId) && query._id === id;
+  t.mock.method(Request, 'findOne', async query => owns(query) ? { ...row } : null);
+  let race = false;
+  t.mock.method(Request, 'findOneAndUpdate', async (query, update) => {
+    if (race) { row.status = 'Completed'; return null; }
+    if (!owns(query) || (query.status?.$in ? !query.status.$in.includes(row.status) : query.status !== row.status)) return null;
+    Object.assign(row, update.$set);row.statusUpdates.push(update.$push.statusUpdates);return row;
+  });
+  const app = express();app.use(express.json());app.use('/api/client-auth', require('../routes/clientAuthRoutes'));app.use('/api/requests', require('../routes/requests'));
+  const server = app.listen(0, '127.0.0.1');await new Promise(resolve => server.once('listening', resolve));t.after(() => new Promise(resolve => server.close(resolve)));
+  const token = subject => jwt.sign({ role: 'client', version: 0 }, process.env.JWT_SECRET, { subject, audience: 'ccsd-client', expiresIn: '1h' });
+  const call = (path, bearer, body, method = 'PATCH') => fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, headers: { 'Content-Type': 'application/json', ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const cancel = `/api/client-auth/requests/${id}/cancel`, reschedule = `/api/client-auth/requests/${id}/reschedule`;
+  assert.equal((await call(cancel, null, {})).status, 401);
+  assert.equal((await call(cancel, jwt.sign({ user: { id: owner, role: 'admin' } }, process.env.JWT_SECRET), {})).status, 401);
+  assert.equal((await call(cancel, token(other), {})).status, 404);
+  assert.equal((await call(reschedule, token(other), { appointmentDate: '2026-12-08', timeSlot: '09:00' })).status, 404);
+  assert.equal((await call('/api/requests/guest/old-token', null, undefined, 'GET')).status, 404);
+  assert.equal((await call('/api/requests/guest/cancel/old-token', null, {})).status, 404);
+  const tomorrow = new Date(Date.now() + 86400000 * 3);while ([0,6].includes(tomorrow.getUTCDay())) tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const date = tomorrow.toISOString().slice(0,10);
+  closed = true;assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '09:00' })).status, 400);closed = false;
+  assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '02:00' })).status, 400);
+  const response = await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '09:00' });assert.equal(response.status, 200);
+  assert.equal(row.status, 'Pending');assert.equal(row.reminderSent, false);assert.equal(row.appointmentDate, date);
+  const output = await response.json();assert.equal(output.studentName, 'Cruz, Ana M.');assert.equal(output.caseNotes, undefined);
+  assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '09:00' })).status, 400);
+  assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '10:00' })).status, 200);
+  row.status = 'In-Progress';
+  assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '11:00' })).status, 200);
+  assert.equal(row.status, 'Pending');
+  row.appointmentDate = '2000-01-01';
+  assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '12:00' })).status, 400);
+  row.appointmentDate = date;
+  row.status = 'Completed';
+  assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '12:00' })).status, 400);
+  row.status = 'Pending';
+  assert.equal((await call(cancel, token(owner), { reason: 'No longer needed' })).status, 200);assert.equal(row.status, 'Cancelled');
+  assert.equal((await call(cancel, token(owner), {})).status, 404);
+  row.status = 'Reschedule Requested';race = true;
+  assert.equal((await call(reschedule, token(owner), { appointmentDate: date, timeSlot: '09:00' })).status, 404);assert.equal(row.status, 'Completed');
+});
+
+test('self-rescheduling is available before active appointments and after a staff prompt, but never for closed or unscheduled requests', async () => {
+  const { canClientReschedule } = await import('../../shared/clientRescheduling.mjs');
+  const now = new Date('2026-12-04T08:00:00Z');
+  const future = { requiresSchedule: true, appointmentDate: '2026-12-07', timeSlot: '09:30' };
+  for (const status of ['Pending', 'In-Progress', 'Reschedule Requested']) assert.equal(canClientReschedule({ ...future, status }, now), true);
+  for (const status of ['Completed', 'Cancelled', 'Ready for Pickup']) assert.equal(canClientReschedule({ ...future, status }, now), false);
+  assert.equal(canClientReschedule({ ...future, status: 'Pending', appointmentDate: '2026-12-03' }, now), false);
+  assert.equal(canClientReschedule({ ...future, status: 'Reschedule Requested', appointmentDate: '2026-12-03' }, now), true);
+  assert.equal(canClientReschedule({ ...future, status: 'Pending', requiresSchedule: false }, now), false);
+});

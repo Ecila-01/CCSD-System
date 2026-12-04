@@ -52,8 +52,8 @@ const sendMail = async ({ to, subject, html, fromLabel = 'UB CCSD Team' }) => {
 
 // --- Public mail functions ---
 
-const sendGuestLink = async (toEmail, serviceName, token, serviceInfo) => {
-  const viewLink = `${FRONTEND_URL}/view-request/${encodeURIComponent(token)}`;
+const sendRequestReceived = async (toEmail, serviceName, serviceInfo) => {
+  const viewLink = `${FRONTEND_URL}/client-account`;
 
   const infoHtmlBlock = serviceInfo
     ? `
@@ -73,7 +73,7 @@ const sendGuestLink = async (toEmail, serviceName, token, serviceInfo) => {
         <p>Hello,</p>
         <p>We have received your request for <strong>${esc(serviceName)}</strong>.</p>
         ${infoHtmlBlock}
-        <p>You can track the status of your request via your secure guest link below:</p>
+        <p>You can track the status of your request by signing in to your client account:</p>
         <div style="text-align: center; margin: 30px 0;">
           <a href="${viewLink}" style="background-color: #c00000; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
             View My Request
@@ -104,8 +104,8 @@ const sendCounselorNotification = async (counselorEmail, studentName, department
   });
 };
 
-const sendStatusUpdateToStudent = async (toEmail, serviceName, newStatus, token) => {
-  const viewLink = `${FRONTEND_URL}/view-request/${encodeURIComponent(token)}`;
+const sendStatusUpdateToStudent = async (toEmail, serviceName, newStatus) => {
+  const viewLink = `${FRONTEND_URL}/client-account`;
 
   return sendMail({
     to: toEmail,
@@ -115,7 +115,7 @@ const sendStatusUpdateToStudent = async (toEmail, serviceName, newStatus, token)
         <h2 style="color: #c00000;">Status Update</h2>
         <p>Hello,</p>
         <p>Your request for <strong>${esc(serviceName)}</strong> has been updated to: <span style="font-weight: bold; color: #2563eb;">${esc(String(newStatus).toUpperCase())}</span>.</p>
-        <p>You can view the full details and track further updates using your secure link below:</p>
+        <p>You can view the full details and track further updates by signing in to your client account:</p>
         <div style="text-align: center; margin: 30px 0;">
           <a href="${viewLink}" style="background-color: #c00000; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">
             View Request Status
@@ -127,8 +127,8 @@ const sendStatusUpdateToStudent = async (toEmail, serviceName, newStatus, token)
   });
 };
 
-const sendStatusUpdateToReferrer = async (toEmail, studentName, newStatus, token) => {
-  const viewLink = `${FRONTEND_URL}/view-request/${encodeURIComponent(token)}`;
+const sendStatusUpdateToReferrer = async (toEmail, studentName, newStatus) => {
+  const viewLink = `${FRONTEND_URL}/client-account`;
 
   return sendMail({
     to: toEmail,
@@ -191,8 +191,8 @@ const sendAppointmentReminder = async (toEmail, studentName, serviceName, appoin
   });
 };
 
-const sendRescheduleRequestToStudent = async (toEmail, serviceName, token) => {
-  const viewLink = `${FRONTEND_URL}/view-request/${encodeURIComponent(token)}`;
+const sendRescheduleRequestToStudent = async (toEmail, serviceName) => {
+  const viewLink = `${FRONTEND_URL}/client-account`;
   return sendMail({
     to: toEmail,
     subject: `Action Required: Please reschedule your ${serviceName} appointment`,
@@ -255,8 +255,35 @@ const sendPasswordResetOtp = async (toEmail, otp) => {
   });
 };
 
+const sendClientOtp = async (toEmail, otp, purpose) => {
+  const registration = purpose === 'registration';
+  return sendMail({
+    to: toEmail,
+    subject: registration ? 'UB CCSD - Verify your email' : 'UB CCSD - Reset your password',
+    html: `<div style="font-family:sans-serif;max-width:520px;padding:28px;color:#1e293b">
+      <h2 style="color:#c00000">${registration ? 'Verify your email' : 'Reset your password'}</h2>
+      <p>${registration ? 'Use this code to verify your CCSD client account.' : 'Use this code to reset your CCSD client account password.'}</p>
+      <p style="font-size:32px;letter-spacing:6px;font-weight:bold">${esc(otp)}</p>
+      <p>This code expires in 10 minutes. Do not share it with anyone.</p>
+      <p>If you did not make this request, you can ignore this email.</p></div>`,
+  });
+};
+
+const sendClientMessageNotice = async (toEmail, message, author) => sendMail(require('./clientMessageEmail').clientMessageEmail(toEmail, message, author, FRONTEND_URL));
+const sendFollowUpNotice = async (toEmail, serviceName, date, time, confirmed) => sendMail({
+  to: toEmail,
+  subject: confirmed ? 'UB CCSD - Follow-up scheduled' : 'UB CCSD - Follow-up request received',
+  html: `<div style="font-family:sans-serif;max-width:600px;padding:24px;color:#333"><h2 style="color:#c00000">${confirmed ? 'Follow-up scheduled' : 'Follow-up request received'}</h2>
+    <p>${confirmed ? 'Your next session has been scheduled.' : 'Your proposed follow-up is pending staff review.'}</p>
+    <p>${esc(serviceName)}<br>${esc(date)} at ${esc(time)} (Philippine time)</p>
+    <p><a href="${FRONTEND_URL}/client-account">View My Requests</a></p></div>`,
+});
+
 module.exports = {
-  sendGuestLink,
+  sendFollowUpNotice,
+  sendClientMessageNotice,
+  sendClientOtp,
+  sendRequestReceived,
   sendCounselorNotification,
   sendStatusUpdateToStudent,
   sendStatusUpdateToReferrer,

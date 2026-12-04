@@ -1,0 +1,44 @@
+.client-case-heading { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; margin-bottom: 20px; }
+.client-case-heading h3 { margin: 0 0 8px; font-size: 19px; color: #333; }
+.client-case-reference { margin: 0; }
+.client-case-heading-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+.client-case-workspace { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 32px; border-top: 1px solid #e5e5e5; padding-top: 20px; }
+.client-session-list { min-width: 0; }
+.client-session-list > p { font-size: 12px; color: #666; margin: 0 0 12px; }
+.client-session-list > div { display: flex; flex-direction: column; gap: 8px; }
+.client-session-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; font: inherit; font-size: 12px; line-height: 1.5; color: #555; padding: 12px 14px; background: #fff; border: 1px solid #ddd; text-align: left; cursor: pointer; }
+.client-session-list button strong { font-size: 14px; color: #333; }
+.client-session-list button:hover { background: #fafafa; }
+.client-session-list button[aria-pressed="true"] { border-color: #c00000; background: #fff7f7; }
+.client-session-list button[aria-pressed="true"] strong { color: #c00000; }
+.session-unread-count { color: #a00000; font-weight: 700; }
+.client-session-detail { min-width: 0; }
+.client-session-detail h4 { margin: 0; font-size: 18px; }
+.client-session-columns { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 32px; margin-top: 18px; }
+.client-session-information { min-width: 0; }
+.client-session-information .client-request-meta { flex-direction: column; gap: 16px; margin: 0 0 20px; }
+.client-session-information .client-request-meta dd { font-weight: 600; }
+.client-session-information .client-request-updates { margin-top: 24px; }
+.client-case-panel .client-case-actions { margin-top: 0; }
+.client-case-panel .client-conversation { margin: 0; min-width: 0; }
+.client-conversation-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.client-conversation h5 { font-size: 16px; margin: 0; color: #333; }
+.client-conversation .case-message-list { max-height: 340px; overflow-y: auto; margin: 0 0 16px; scrollbar-width: thin; }
+.client-conversation-empty { color: #666; font-size: 13px; margin: 0 0 16px; }
+.client-conversation label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.client-conversation textarea { box-sizing: border-box; width: 100%; min-height: 100px; resize: vertical; border: 1px solid #ccc; padding: 12px; color: #333; font: inherit; font-size: 14px; }
+.conversation-send-button { display: flex; margin: 12px 0 0 auto; }
+.conversation-read-button { display: inline-block; font-size: 12px; margin-bottom: 16px; }
+.case-message-list > li.conversation-client { background: #fafafa; padding: 12px; }
+.conversation-client small { color: #666; font-size: 12px; }
+.client-session-list button:focus-visible, .client-conversation textarea:focus-visible { outline: 2px solid #c00000; outline-offset: 3px; }
+@media(max-width:1100px) { .client-case-workspace { grid-template-columns: 180px minmax(0,1fr); gap: 24px; } .client-session-columns { grid-template-columns: minmax(0,1fr); gap: 28px; } }
+@media(max-width:700px) {
+  .client-case-heading { flex-direction: column; gap: 12px; }
+  .client-case-heading-actions { justify-content: flex-start; }
+  .client-case-workspace { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .client-session-list > div { flex-direction: row; overflow-x: auto; padding: 3px 3px 10px; scrollbar-width: thin; }
+  .client-session-list button { flex: 0 0 155px; }
+  .client-session-detail > .client-request-title { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+  .client-session-columns { gap: 24px; }
+}

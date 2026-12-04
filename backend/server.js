@@ -1,5 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
+// Register the client collection for schema/index creation and full backups.
+require('./models/ClientAccount');
 const cors = require('cors');
 const dns = require('node:dns');
 require('dotenv').config();
@@ -65,6 +67,7 @@ app.post('/api/upload', requireAuth, requireRole('admin'), upload.single('image'
 // APP ROUTES
 app.use('/api/services', serviceRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/client-auth', require('./routes/clientAuthRoutes'));
 app.use('/api/requests', requestRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/users', userRoutes);
@@ -106,10 +109,12 @@ cron.schedule('*/15 * * * *', async () => {
       reminderSent: false,
       status: 'In-Progress',
       appointmentDate: { $in: [todayStr, tomorrowStr] },
-      studentEmail: { $exists: true, $ne: '' }
+      serviceName: { $not: /^\s*referral\s*$/i }
     });
 
-    for (const req of candidates) {
+    for (const record of candidates) {
+      const req = await require('./utils/resolveRequestClients').resolveRequestClients(record);
+      if (!req.studentEmail) continue;
       const [hour, min] = (req.timeSlot || '').split(':').map(Number);
       if (isNaN(hour) || isNaN(min)) continue;
       const apptTime = new Date(req.appointmentDate + 'T' + String(hour).padStart(2, '0') + ':' + String(min).padStart(2, '0') + ':00+08:00');
@@ -122,8 +127,8 @@ cron.schedule('*/15 * * * *', async () => {
             req.appointmentDate,
             req.timeSlot
           );
-          req.reminderSent = true;
-          await req.save();
+          record.reminderSent = true;
+          await record.save();
           console.log(`Reminder sent to ${req.studentEmail} for ${req.serviceName}`);
         } catch (mailErr) {
           console.error(`Reminder failed for ${req._id}:`, mailErr.message);

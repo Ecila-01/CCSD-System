@@ -1,0 +1,18 @@
+.case-client-messages { padding: 24px 0; border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; margin: 24px 0; font-size: 14px; line-height: 1.6; }
+.case-client-messages h3 { color: #c00000; font-size: 18px; margin: 0 0 8px; }
+.case-client-messages > p { margin: 0 0 12px; color: #555; }
+.case-client-messages label { display: block; font-weight: 600; margin-bottom: 8px; }
+.case-client-messages textarea { width: 100%; min-height: 110px; box-sizing: border-box; padding: 12px; border: 1px solid #ccc; font: inherit; color: #333; resize: vertical; }
+.case-message-help { color: #555; font-size: 12px; margin: 8px 0 16px; }
+.case-message-send { display: block; margin: 12px 0 0 auto; border: 0; background: #c00000; color: #fff; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; }
+.case-message-send:hover { background: #a00000; }
+.case-message-send:disabled { background: #eee; color: #666; cursor: default; }
+.case-client-messages textarea:focus-visible, .case-client-messages button:focus-visible, .client-request-messages summary:focus-visible { outline: 2px solid #c00000; outline-offset: 3px; }
+.case-message-list { padding: 0; margin: 20px 0; list-style: none; }
+.case-message-list > li { padding: 16px 0; border-bottom: 1px solid #eee; }
+.case-message-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; color: #555; font-size: 12px; }
+.case-message-text { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #333; font-size: 14px; line-height: 1.7; }
+.client-request-messages { margin: 18px 0; font-size: 14px; }
+.client-request-messages summary { color: #c00000; font-weight: 600; padding: 6px 0; cursor: pointer; }
+.client-message-unread { background: #c00000; color: #fff; padding: 3px 8px; margin-left: 8px; font-size: 12px; white-space: nowrap; }
+@media (max-width: 600px) { .case-message-send { width: 100%; } .case-message-meta { flex-direction: column; } }

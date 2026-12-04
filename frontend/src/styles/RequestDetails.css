@@ -1,0 +1,39 @@
+.request-details-dialog { width: calc(100% - 64px); max-width: 1240px; height: 90dvh; max-height: 960px; }
+.request-details-dialog > .modal-header { flex-shrink: 0; }
+.request-details-overview { padding: 20px 28px; border-bottom: 1px solid #ddd; flex-shrink: 0; max-height: 180px; overflow-y: auto; }
+.request-details-overview h1, .request-details-overview h2, .request-details-overview h3 { overflow-wrap: anywhere; }
+.request-details-overview > div > div { min-width: 0; }
+.request-details-overview > div > div:first-child { flex: 1; }
+.request-details-overview > div { gap: 24px; }
+.request-details-overview svg { flex-shrink: 0; }
+.request-details-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 0; }
+.request-details-actions, .request-details-submission { padding: 24px 28px; overflow-y: auto; min-width: 0; scrollbar-width: thin; scrollbar-color: #aaa #f4f4f4; }
+.request-details-actions { border-right: 1px solid #ddd; }
+.request-column-heading { font-size: 18px; color: #333; margin: 0 0 16px; }
+.request-status-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.request-status-actions button { min-height: 44px; cursor: pointer; }
+.request-status-actions:empty { display: none; }
+.request-details-submission .request-account-profile { margin-top: 0; }
+.request-details-submission .form-section { margin: 28px 0 0; }
+.request-details-submission .form-section > div > div { overflow-wrap: anywhere; }
+.request-details-actions .case-client-messages { margin: 24px 0; }
+.request-details-footer { flex-shrink: 0; padding: 12px 28px; border-top: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; gap: 16px; background: #fafafa; }
+.request-details-footer .request-status-actions { margin: 0; justify-content: flex-end; }
+.request-details-footer button { padding: 10px 20px; border: 1px solid #ccc; background: #fff; color: #444; font: inherit; cursor: pointer; min-height: 44px; }
+.request-details-dialog button:focus-visible, .request-details-dialog textarea:focus-visible, .request-details-dialog select:focus-visible, .request-details-dialog summary:focus-visible { outline: 2px solid #c00000; outline-offset: 3px; }
+@media (max-width: 850px) {
+  .request-details-dialog { width: calc(100% - 24px); height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); }
+  .request-details-overview { padding: 16px 20px; max-height: 190px; }
+  .request-details-overview h1 { font-size: 22px !important; }
+  .request-details-columns { display: block; overflow-y: auto; }
+  .request-details-actions, .request-details-submission { overflow: visible; padding: 24px 20px; }
+  .request-details-actions { border-right: 0; border-bottom: 1px solid #ddd; }
+  .request-details-footer { padding: 12px 20px; }
+  .request-details-footer { flex-wrap: wrap; }
+  .request-details-footer .request-status-actions { flex: 1; }
+  .request-details-overview > div { flex-wrap: wrap; gap: 12px; }
+  .request-details-overview > div[style*="grid"] { grid-template-columns: minmax(0, 1fr) !important; padding-top: 60px !important; }
+  .request-details-overview > div[style*="grid"] > div { border-right: 0 !important; padding-left: 0 !important; }
+  .request-status-actions { gap: 8px; }
+  .request-status-actions button { flex: 1 1 140px; }
+}

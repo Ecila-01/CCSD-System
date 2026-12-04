@@ -46,14 +46,16 @@ router.put('/:id', adminOnly, async (req, res) => {
    await dept.save({session});
    if(oldName!==dept.name) {
     const match=new RegExp('^\\s*'+require('../utils/counselors').escapeRegex(oldName.trim())+'\\s*$','i');
-    await require('../models/User').updateMany({assignedDepartments:match}, {$set:{'assignedDepartments.$[d]':dept.name}}, {arrayFilters:[{d:match}],session});
+    await require('../models/StaffAccount').updateMany({assignedDepartments:match}, {$set:{'assignedDepartments.$[d]':dept.name}}, {arrayFilters:[{d:match}],session});
+    await require('../models/ClientAccount').updateMany({department:match}, {$set:{department:dept.name}}, {session});
     await require('../models/ServiceRequest').updateMany({'requestData.department':match}, {$set:{'requestData.department':dept.name}}, {session});
     await require('../models/Notification').updateMany({department:match}, {$set:{department:dept.name}}, {session});
     const services=await require('../models/Service').find().session(session);
     for(const service of services) {
      let changed=false;
      for(const field of service.fields||[]) {
-      if(field.name==='department' && field.options?.some(v=>match.test(v))) { field.options=field.options.map(v=>match.test(v)?dept.name:v); changed=true; }
+      if(field.purpose==='department') await require('../models/ServiceRequest').updateMany({serviceId:service._id,[`requestData.${field.name}`]:match}, {$set:{[`requestData.${field.name}`]:dept.name}}, {session});
+      if((field.purpose==='department' || field.name==='department') && field.options?.some(v=>match.test(v))) { field.options=field.options.map(v=>match.test(v)?dept.name:v); changed=true; }
       for(const key of Object.keys(field.optionsMap||{})){if(match.test(key)){field.optionsMap[dept.name]=field.optionsMap[key];if(key!==dept.name)delete field.optionsMap[key];changed=true;}}
      }
      if(changed) {service.markModified('fields');await service.save({session});}

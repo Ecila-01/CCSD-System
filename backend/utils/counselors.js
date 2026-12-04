@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const StaffAccount = require('../models/StaffAccount');
 
 // Escape a string for safe use inside a RegExp.
 const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -14,7 +14,7 @@ const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\
 const findCounselorsForDepartment = async (department) => {
   if (!department || !String(department).trim()) return [];
   const dept = String(department).trim();
-  return User.find({
+  return StaffAccount.find({
     role: 'counsellor',
     assignedDepartments: {
       $elemMatch: { $regex: `^\\s*${escapeRegex(dept)}\\s*$`, $options: 'i' },

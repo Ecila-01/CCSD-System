@@ -1,5 +1,5 @@
 import { personName } from './displayName.js';
-export const isClosed = r => ['Completed', 'Resolved', 'Declined', 'Cancelled', 'No-Show'].includes(r.status);
+export const isClosed = r => ['Completed', 'Cancelled'].includes(r.status);
 const norm = v => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
 export const studentName = r => personName(r);
 export function matchesStudent(r, query) {

@@ -1,0 +1,43 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const mongoose = require('mongoose');
+
+test('linked follow-ups atomically complete/create, serialize duplicates, retain answers and counselor, and isolate client ownership', { skip: process.env.RUN_FOLLOWUP_INTEGRATION !== '1' }, async t => {
+  require('dotenv').config({path:path.resolve(__dirname,'../.env'),quiet:true});
+  await mongoose.connect(process.env.MONGO_URI,{serverSelectionTimeoutMS:10000});
+  const suffix=crypto.randomBytes(8).toString('hex'),models=[];
+  t.after(async()=>{for(const model of models)await model.collection.drop().catch(()=>{});await mongoose.disconnect();});
+  const temporary=async(name)=>{const base=require('../models/'+name);const model=mongoose.model(name+'_FollowUp_'+suffix,base.schema.clone(),'_test_followup_'+suffix+'_'+name.toLowerCase());models.push(model);await model.createCollection();return model;};
+  const Requests=await temporary('ServiceRequest'),Services=await temporary('Service'),Clients=await temporary('ClientAccount'),SystemSettings=await temporary('SystemSettings');
+  await SystemSettings.create({businessHoursStart:8,businessHoursEnd:17,slotIntervalMinutes:30,workingDays:[0,1,2,3,4,5,6]});
+  const client=await Clients.create({clientType:'student',firstName:'Ana',lastName:'Cruz',email:'123@s.ubaguio.edu',dateOfBirth:'2000-01-02',department:'SIT',course:'BSCS',yearLevel:'4th Year',mobileNumber:'09123456789',password:'$2b$10$'+'a'.repeat(53),emailVerifiedAt:new Date()});
+  const service=await Services.create({name:'Counselling/Coaching',description:'Test service',status:'Active',requiresScheduling:true,fields:[{name:'field_1',label:'Concern',type:'text'},{name:'field_2',label:'Consent',type:'select',options:['Agree']},{name:'field_3',label:'Date',type:'date',purpose:'appointmentDate'},{name:'field_4',label:'Time',type:'time',purpose:'appointmentTime'}]});
+  const date=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  const source=await Requests.create({submittedByClientId:client._id,serviceId:service._id,serviceName:service.name,requiresSchedule:true,status:'In-Progress',assignedCounselor:'Counselor One',assignedCounselorId:new mongoose.Types.ObjectId(),appointmentDate:date,timeSlot:'08:00',requestData:{field_1:'Original concern',field_2:'Agree',field_3:date,field_4:'08:00'},caseNotes:[{text:'Private session-one observation',author:'Counselor One'}],clientMessages:[{text:'Original message',author:'Counselor One',authorId:new mongoose.Types.ObjectId()}]});
+  await Requests.collection.updateOne({_id:source._id},{$unset:{sessionCount:'',sessionNumber:''}});
+  const followUp=require('../utils/createFollowUp').createFollowUp({Requests,Services,Clients,SystemSettings});
+  const actor={name:'Counselor Two',role:'admin'};
+  const input={sourceId:source._id,scope:{},appointmentDate:date,timeSlot:'09:00',actor,completeCurrent:true,statusNote:'Session completed.'};
+  // Invalid schedules leave the original session untouched.
+  await assert.rejects(followUp({...input,timeSlot:'02:00'}),error=>error.status===400);
+  assert.equal((await Requests.findById(source._id)).status,'In-Progress');assert.equal(await Requests.countDocuments({}),1);
+  const results=await Promise.allSettled([followUp(input),followUp(input)]);
+  assert.equal(results.filter(result=>result.status==='fulfilled').length,1);
+  assert.equal(results.filter(result=>result.status==='rejected').length,1);
+  const child=results.find(result=>result.status==='fulfilled').value;
+  assert.equal(child.status,'In-Progress');assert.equal(String(child.rootCaseId),String(source._id));assert.equal(String(child.parentSessionId),String(source._id));assert.equal(child.sessionNumber,2);
+  assert.equal(child.assignedCounselor,'Counselor One');assert.equal(String(child.assignedCounselorId),String(source.assignedCounselorId));assert.equal(child.requestData.field_1,'Original concern');assert.equal(child.requestData.field_2,'Agree');assert.equal(child.requestData.field_4,'09:00');
+  assert.equal(child.caseNotes.length,0);assert.equal(child.clientMessages.length,0);assert.equal(child.formSnapshot.length,4);
+  const original=await Requests.findById(source._id);assert.equal(original.status,'Completed');assert.equal(original.caseNotes[0].text,'Private session-one observation');assert.equal(original.sessionCount,2);
+  await assert.rejects(followUp({sourceId:source._id,scope:{submittedByClientId:client._id},appointmentDate:date,timeSlot:'10:00'}),error=>error.status===409);
+  await Requests.updateOne({_id:child._id},{$set:{status:'Completed'},$push:{statusUpdates:{status:'Completed',updatedAt:new Date()}}});
+  await assert.rejects(followUp({sourceId:child._id,scope:{submittedByClientId:new mongoose.Types.ObjectId()},appointmentDate:date,timeSlot:'10:00'}),error=>error.status===404);
+  const pending=await followUp({sourceId:child._id,scope:{submittedByClientId:client._id},appointmentDate:date,timeSlot:'10:00'});
+  assert.equal(pending.status,'Pending');assert.equal(pending.sessionNumber,3);assert.equal(String(pending.rootCaseId),String(source._id));
+  assert.equal((await Requests.findById(source._id)).sessionCount,3);assert.equal((await Requests.findById(child._id)).status,'Completed');
+  const {groupCaseSessions}=await import('../../shared/followUpPolicy.mjs');const groups=groupCaseSessions(await Requests.find().lean());assert.equal(groups.length,1);assert.equal(groups[0].sessionCount,3);assert.equal(groups[0].caseStatus,'Ongoing');
+  const denied=await Requests.create({submittedByClientId:client._id,serviceId:service._id,serviceName:'Referral',requiresSchedule:true,status:'Completed',requestData:{}});
+  await assert.rejects(followUp({sourceId:denied._id,scope:{},appointmentDate:date,timeSlot:'11:00',actor}),error=>error.status===400);
+});

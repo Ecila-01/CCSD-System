@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { scopeForStaff, guestView, scheduleError } = require('../utils/requestPolicy');
+const { scopeForStaff, clientRequestView, scheduleError } = require('../utils/requestPolicy');
 
 test('counselor scope matches only assigned departments, including whitespace/case', () => {
   const filter = scopeForStaff({ role: 'counsellor', assignedDepartments: [' SBAA '] });
@@ -12,7 +12,7 @@ test('counselor scope matches only assigned departments, including whitespace/ca
 });
 
 test('guest response excludes notes, author identities, forms and tokens', () => {
-  const response = guestView({ studentName: 'Test', status: 'Pending', caseNotes: [{ text: 'private' }],
+  const response = clientRequestView({ studentName: 'Test', status: 'Pending', caseNotes: [{ text: 'private' }],
     requestData: { confidential: true }, guestToken: 'secret',
     statusUpdates: [{ status: 'Pending', updatedAt: '2026-01-01', note: 'private', updatedBy: 'Staff' }] });
   for (const field of ['caseNotes', 'requestData', 'guestToken']) assert.ok(!(field in response));
@@ -32,4 +32,6 @@ test('schedule enforces Manila future times, working days, intervals and closure
   assert.ok(check('2026-11-24', '09:00', [{ date: '2026-11-24', allDay: true }]));
   assert.ok(check('2026-11-24', '09:00', [{ date: '2026-11-24', allDay: false, startTime: '09:15', endTime: '10:00' }]));
   assert.equal(check('2026-11-24', '10:00', [{ date: '2026-11-24', allDay: false, startTime: '09:00', endTime: '10:00' }]), null);
+  assert.ok(scheduleError('2026-11-24', '09:40', {businessHoursStart:8,businessHoursEnd:10,slotIntervalMinutes:50}, [], now));
+  assert.equal(scheduleError('2026-11-24', '08:50', {businessHoursStart:8,businessHoursEnd:10,slotIntervalMinutes:50}, [], now), null);
 });

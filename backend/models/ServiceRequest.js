@@ -1,8 +1,15 @@
 const mongoose = require('mongoose');
-const crypto = require('crypto');
+
 
 
 const serviceRequestSchema = new mongoose.Schema({
+  submittedByClientId: { type: mongoose.Schema.Types.ObjectId, ref: 'ClientAccount' },
+  rootCaseId: { type: mongoose.Schema.Types.ObjectId, ref: 'ServiceRequest' },
+  parentSessionId: { type: mongoose.Schema.Types.ObjectId, ref: 'ServiceRequest' },
+  followUpSessionId: { type: mongoose.Schema.Types.ObjectId, ref: 'ServiceRequest' },
+  sessionNumber: { type: Number, default: 1, min: 1 },
+  sessionCount: { type: Number, default: 1, min: 1 },
+  formSnapshot: { type: [mongoose.Schema.Types.Mixed], default: undefined },
   serviceId: { type: mongoose.Schema.Types.ObjectId, ref: 'Service' },
   serviceName: { type: String, required: true },
   status: {
@@ -10,15 +17,9 @@ const serviceRequestSchema = new mongoose.Schema({
   enum: [
     'Pending',
     'In-Progress',
-    'Processing',
-    'Action Required',
     'Reschedule Requested',
     'Ready for Pickup',
-    'Follow-up Needed',
-    'Resolved',
-    'Declined',
     'Cancelled',
-    'No-Show',
     "Completed"
   ],
   default: 'Pending'
@@ -32,37 +33,52 @@ statusUpdates: [{
   caseNotes: [{
     text: { type: String, required: true },
     author: String,   // "Name (role)" snapshot of who wrote it
-    authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount' },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now }
   }],
   assignedCounselor: { type: String, default: 'Unassigned' },
+  // Saved assignment name is historical data; never cascade-delete or populate
+  // over it when the referenced staff account is renamed or actually deleted.
+  assignedCounselorId: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount', default: null },
+  assignmentIdentityVersion: { type: Number, default: 1 },
+  decisionVersion: { type: Number, default: 0, min: 0 },
+  assignmentHistory: [{
+    fromId: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount', default: null },
+    fromName: String,
+    toId: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount', default: null },
+    toName: String,
+    changedById: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount' },
+    changedBy: String,
+    changedAt: { type: Date, default: Date.now },
+  }],
+  clientMessages: [{
+    text: { type: String, required: true, maxlength: 5000 },
+    author: { type: String, required: true },
+    senderRole: { type: String, enum: ['staff', 'client'], default: 'staff' },
+    authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount', required() { return this.senderRole !== 'client'; } },
+    clientAuthorId: { type: mongoose.Schema.Types.ObjectId, ref: 'ClientAccount', required() { return this.senderRole === 'client'; } },
+    createdAt: { type: Date, default: Date.now },
+    readAt: { type: Date, default: null },
+    staffReadAt: { type: Date, default: null },
+  }],
   priority: { type: String, enum: ['Normal', 'Urgent'], default: 'Normal' },
   priorityUpdates: [{
     priority: { type: String, enum: ['Normal', 'Urgent'] },
     updatedBy: String,
-    authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount' },
     updatedAt: { type: Date, default: Date.now }
   }],
-  studentName: { type: String, required: true },
-  studentEmail: { type: String },
-  studentIdNumber: { type: String },
-  referrerName: { type: String },
-  referrerEmail: { type: String },
   requiresSchedule: { type: Boolean, default: false },
   appointmentDate: { type: String },
   timeSlot: { type: String },
   requestData: { type: mongoose.Schema.Types.Mixed, required: true },
-  submitterEmailNormalized: { type: String, select: false },
   submissionFingerprint: { type: String, select: false },
-  guestToken: {
-    type: String,
-    default: () => crypto.randomUUID(),
-    unique: true
-  },
   reminderSent: { type: Boolean, default: false }
 }, { timestamps: true });
 
 serviceRequestSchema.index({ submissionFingerprint: 1, createdAt: -1 });
-serviceRequestSchema.index({ submitterEmailNormalized: 1, createdAt: -1 });
+serviceRequestSchema.index({ submittedByClientId: 1, createdAt: -1 });
+serviceRequestSchema.index({ rootCaseId: 1, sessionNumber: 1 });
+serviceRequestSchema.index({ assignedCounselorId: 1, status: 1 });
 module.exports = mongoose.model('ServiceRequest', serviceRequestSchema);

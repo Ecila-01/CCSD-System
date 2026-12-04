@@ -10,6 +10,6 @@ export function slotClosed(date,time,closures,interval) {
 }
 export function calendarSlots(settings) {
  const s=bookingSettings(settings),slots=[];
- for(let at=s.businessHoursStart*60;at<s.businessHoursEnd*60;at+=s.slotIntervalMinutes){const h=Math.floor(at/60),m=String(at%60).padStart(2,'0');slots.push({value:String(h).padStart(2,'0')+':'+m,label:(h%12||12)+':'+m+' '+(h>=12?'PM':'AM')});}
+ for(let at=s.businessHoursStart*60;at+s.slotIntervalMinutes<=s.businessHoursEnd*60;at+=s.slotIntervalMinutes){const h=Math.floor(at/60),m=String(at%60).padStart(2,'0');slots.push({value:String(h).padStart(2,'0')+':'+m,label:(h%12||12)+':'+m+' '+(h>=12?'PM':'AM')});}
  return slots;
 }

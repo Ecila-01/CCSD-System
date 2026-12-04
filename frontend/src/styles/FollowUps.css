@@ -1,0 +1,19 @@
+.follow-up-scheduler { margin: 20px 0; font-size: 14px; line-height: 1.6; }
+.follow-up-scheduler fieldset { min-width: 0; border: 1px solid #ddd; padding: 16px; margin: 0; }
+.follow-up-scheduler legend { color: #c00000; font-weight: 700; padding: 0 6px; }
+.follow-up-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.follow-up-fields label { display: flex; flex-direction: column; gap: 8px; font-weight: 600; }
+.follow-up-fields input, .follow-up-fields select { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; padding: 10px; color: #333; background: white; border: 1px solid #ccc; }
+.follow-up-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.follow-up-buttons button { font: inherit; padding: 10px 16px; min-height: 44px; border: 1px solid #ccc; background: white; color: #333; cursor: pointer; }
+.follow-up-buttons button[type="submit"] { background: #c00000; border-color: #c00000; color: white; }
+.follow-up-buttons button:disabled { background: #eee; color: #666; border-color: #ddd; cursor: default; }
+.follow-up-warning { background: #fff5e8; color: #874300; padding: 12px; }
+.case-session-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 16px; font-size: 14px; }
+.case-session-navigation select { max-width: 100%; min-width: 0; font: inherit; border: 1px solid #ccc; background: white; padding: 10px; }
+.case-related-notes { margin-top: 24px; font-size: 14px; line-height: 1.6; }
+.case-related-notes summary { cursor: pointer; font-weight: 600; color: #c00000; }
+.case-related-notes section { padding: 16px 0; border-bottom: 1px solid #ddd; }
+.case-related-notes p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.follow-up-scheduler :is(button,input,select):focus-visible { outline: 2px solid #c00000; outline-offset: 3px; }
+@media(max-width:600px) { .follow-up-fields { grid-template-columns:minmax(0,1fr); } .follow-up-buttons { flex-direction:column; } }

@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema({
-  recipientId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  recipientId: { type: mongoose.Schema.Types.ObjectId, ref: 'StaffAccount', required: true, index: true },
   type: { type: String, default: 'new_submission' },
   title: { type: String, required: true },
   message: { type: String, default: '' },

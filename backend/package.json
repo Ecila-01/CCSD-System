@@ -16,17 +16,25 @@
     "cloudinary": "^2.10.0",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
-    "express": "^5.2.1",
+    "express": "^5.3.0",
     "googleapis": "^173.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.1.1",
-    "mongoose": "^9.4.1",
-    "multer": "^2.1.1",
+    "mongoose": "^9.13.2",
+    "multer": "^2.5.0",
     "node-cron": "^4.5.0",
-    "nodemailer": "^9.0.3"
+    "nodemailer": "^10.6.3"
   },
   "devDependencies": {
     "@types/node": "^25.5.2",
     "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "googleapis-common": {
+      "gaxios": "^7.3.1"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

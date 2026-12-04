@@ -1,0 +1,20 @@
+const test=require('node:test'),assert=require('node:assert/strict'),mongoose=require('mongoose'),crypto=require('node:crypto'),path=require('node:path');
+test('embedded closure CRUD, legacy selective restore and follow-up validation share System Settings',{skip:process.env.RUN_CLOSURE_INTEGRATION!=='1'},async t=>{
+ require('dotenv').config({path:path.resolve(__dirname,'../.env'),quiet:true});await mongoose.connect(process.env.MONGO_URI,{serverSelectionTimeoutMS:10000});
+ const suffix=crypto.randomBytes(8).toString('hex'),Real=require('../models/SystemSettings'),Settings=mongoose.model('SettingsClosures_'+suffix,Real.schema.clone(),'_test_embedded_closures_'+suffix);await Settings.createCollection();t.after(async()=>{await Settings.collection.drop().catch(()=>{});await mongoose.disconnect();});
+ const original=await Settings.create({businessHoursStart:8,businessHoursEnd:17,slotIntervalMinutes:30,workingDays:[1,2,3,4,5,6]});
+ for(const method of ['findOne','findOneAndUpdate'])t.mock.method(Real,method,(...args)=>Settings[method](...args));
+ const routes=require('../routes/closures');const handler=method=>routes.stack.find(layer=>layer.route?.methods[method]).route.stack.at(-1).handle;
+ const response=()=>({code:200,status(code){this.code=code;return this;},json(data){this.data=data;return this;}});
+ const stale=await Settings.findOne();const posted=response();await handler('post')({body:{date:'2030-01-07',allDay:false,startTime:'09:00',endTime:'10:00',reason:'Meeting',createdBy:'spoofed'},user:{id:'admin'}},posted);assert.equal(posted.code,201);assert.equal(posted.data.createdBy,'admin');const closureId=String(posted.data._id);
+ stale.businessHoursEnd=18;await stale.save();assert.equal((await Settings.findOne()).officeClosures.length,1);
+ const listed=response();await handler('get')({},listed);assert.equal(String(listed.data[0]._id),closureId);
+ const invalid=response();await handler('post')({body:{date:'2030-01-08',allDay:false,startTime:'10:00',endTime:'09:00'},user:{id:'admin'}},invalid);assert.equal(invalid.code,400);assert.equal((await Settings.findOne()).officeClosures.length,1);
+ const {scheduleError}=require('../utils/requestPolicy');const settings=await Settings.findOne();assert.ok(scheduleError('2030-01-07','09:00',settings,settings.officeClosures,new Date('2029-01-01')));assert.equal(scheduleError('2030-01-07','10:00',settings,settings.officeClosures,new Date('2029-01-01')),null);
+ const deleted=response();await handler('delete')({params:{id:closureId}},deleted);assert.equal(deleted.code,200);assert.equal((await Settings.findOne()).officeClosures.length,0);
+ const database={modelNames:()=>['SystemSettings'],model:()=>Settings,startSession:()=>mongoose.startSession()};const {selectiveRestore}=require('../utils/selectiveRestore');
+ const legacy={_id:new mongoose.Types.ObjectId(),date:'2030-01-09',allDay:true,reason:'Legacy closure'};
+ await selectiveRestore({system:'UB CCSD',data:{OfficeClosure:[legacy]}},database);let restored=await Settings.findOne();assert.equal(restored.businessHoursEnd,18);assert.equal(String(restored._id),String(original._id));assert.equal(String(restored.officeClosures[0]._id),String(legacy._id));
+ const config=restored.toObject();delete config.officeClosures;config.businessHoursEnd=16;await selectiveRestore({system:'UB CCSD',data:{SystemSettings:[config],OfficeClosure:[legacy]}},database);restored=await Settings.findOne();assert.equal(restored.businessHoursEnd,16);assert.equal(restored.officeClosures.length,1);
+ await assert.rejects(selectiveRestore({system:'UB CCSD',data:{OfficeClosure:[{...legacy,startTime:'wrong',allDay:false}]}},database));assert.equal((await Settings.findOne()).officeClosures.length,1);
+});

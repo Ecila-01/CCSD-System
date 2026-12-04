@@ -8,29 +8,13 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 // Store uploaded backup file in memory (cap size to avoid memory-exhaustion DoS)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 100 * 1024 * 1024 }, // encrypted recovery files include media
+  limits: { fileSize: 25 * 1024 * 1024 },
 });
 
 const adminOnly = [requireAuth, requireRole('admin')];
 
 // Secrets excluded from unencrypted selective exports.
 const SENSITIVE_USER_FIELDS = ['password', 'resetPasswordOtp', 'resetPasswordExpires'];
-
-// Full recovery includes hashed staff credentials and media, always encrypted.
-router.post('/recovery-backup', adminOnly, async(req,res)=>{
- try {
-  const {password}=req.body;
-  if(typeof password!=='string'||password.length<12)return res.status(400).json({message:'Use a backup password of at least 12 characters.'});
-  const recovery=require('../utils/recoveryBackup');
-  const data={};
-  const session=await mongoose.startSession();
-  try {await session.withTransaction(async()=>{
-   for(const name of mongoose.modelNames())data[name]=await mongoose.model(name).find({}).select(name==='ServiceRequest'?'+submitterEmailNormalized +submissionFingerprint':'-resetPasswordOtp -resetPasswordExpires -resetPasswordAttempts').session(session).lean();
-  },{readConcern:{level:'snapshot'}});}finally{await session.endSession();}
-  const assets=await recovery.captureAssets(data);
-  res.json(await recovery.encrypt({system:'UB CCSD',version:1,timestamp:new Date().toISOString(),data,assets},password));
- }catch(error){console.error('Recovery backup failed:',error.message);res.status(400).json({message:error.message});}
-});
 
 // 1. SELECTIVE SYSTEM BACKUP  (admin only)
 router.post('/backup', adminOnly, async (req, res) => {
@@ -47,10 +31,11 @@ router.post('/backup', adminOnly, async (req, res) => {
       data: {}
     };
 
-    for (const modelName of modelsToBackup) {
+    for (const requestedName of modelsToBackup) {
+      const modelName=requestedName==='OfficeClosure'?'SystemSettings':requestedName;
       if (mongoose.modelNames().includes(modelName)) {
         const Model = mongoose.model(modelName);
-        // Never export credential/secret fields (they live on the User model).
+        // Never export credential/secret fields (they live on the StaffAccount model).
         const projection = SENSITIVE_USER_FIELDS.map(f => '-' + f).join(' ');
         backupData.data[modelName] = await Model.find({}).select(projection);
       }
@@ -68,57 +53,11 @@ router.post('/restore', adminOnly, upload.single('backupFile'), async (req, res)
   try {
     if (!req.file) return res.status(400).json({ message: "No backup file uploaded." });
 
-    let backupContent = JSON.parse(req.file.buffer.toString());
-    if(backupContent.format==='encrypted-recovery-v1') {
-      const recovery=require('../utils/recoveryBackup');
-      backupContent=await recovery.decrypt(backupContent,req.body.password);
-      if(backupContent.system!=='UB CCSD'||backupContent.version!==1||!backupContent.data||!Array.isArray(backupContent.assets))throw Error('Invalid recovery backup.');
-      const entries=Object.entries(backupContent.data);
-      if(!entries.length||entries.some(([name,rows])=>!mongoose.modelNames().includes(name)||!Array.isArray(rows)))throw Error('Invalid recovery collections.');
-      if(!backupContent.data.User?.some(u=>u.role==='admin'&&/^\$2[aby]\$/.test(u.password||'')))throw Error('The recovery backup must contain an administrator account.');
-      for(const [name,rows] of entries)for(const row of rows){
-       await new (mongoose.model(name))(row).validate();
-       if(name==='SystemSettings'){const error=require('../utils/bookingSettings').settingsError(row);if(error)throw Error(error);}
-      }
-      const replacements=new Map(),uploaded=[];
-      const cloudinary=require('cloudinary').v2;
-      let restored=false;
-      try {
-       for(const asset of backupContent.assets) {
-        if(typeof asset.url!=='string'||!/^https:\/\/res\.cloudinary\.com\//i.test(asset.url)||typeof asset.base64!=='string')throw Error('Invalid media asset.');
-        const bytes=Buffer.from(asset.base64,'base64');if(bytes.length>10*1024*1024)throw Error('Recovery image too large.');
-        const result=await new Promise((resolve,reject)=>{const stream=cloudinary.uploader.upload_stream({folder:'ccsd_recovery',resource_type:'image'},(error,result)=>error?reject(error):resolve(result));stream.end(bytes);});
-        uploaded.push(result.public_id);replacements.set(asset.url,result.secure_url);
-       }
-       const data=recovery.replaceUrls(backupContent.data,replacements);
-       const session=await mongoose.startSession();
-       try {await session.withTransaction(async()=>{for(const [name,rows] of Object.entries(data)){const Model=mongoose.model(name);await Model.deleteMany({},{session});if(rows.length)await Model.insertMany(rows,{session});}});}finally{await session.endSession();}
-       restored=true;
-       return res.json({message:'Full recovery restored. Sign in with an account from the backup.',fullRecovery:true});
-      } finally {if(!restored)await Promise.allSettled(uploaded.map(id=>cloudinary.uploader.destroy(id)));}
-    }
-    if (backupContent.system !== "UB CCSD" || !backupContent.data) {
-      return res.status(400).json({ message: "Invalid backup file format." });
-    }
+    const backupContent = JSON.parse(req.file.buffer.toString());
+    if(backupContent.format) return res.status(400).json({message:'Upload a selective JSON backup.'});
+    const restored = await require('../utils/selectiveRestore').selectiveRestore(backupContent);
+    res.status(200).json({ message: 'Selected collections restored successfully. Accounts were kept unchanged.', restored });
 
-    const models = Object.keys(backupContent.data);
-
-    // HARD LOCK: never restore the User collection.
-    const safeModelsToRestore = models.filter(modelName => modelName !== 'User');
-
-    for (const modelName of safeModelsToRestore) {
-      if (mongoose.modelNames().includes(modelName)) {
-        const Model = mongoose.model(modelName);
-        const dataToInsert = backupContent.data[modelName];
-
-        await Model.deleteMany({});
-        if (dataToInsert.length > 0) {
-          await Model.insertMany(dataToInsert);
-        }
-      }
-    }
-
-    res.status(200).json({ message: "System restored successfully. User data was safely ignored." });
   } catch (error) {
     console.error("Restore failed:", error);
     res.status(400).json({ message: error.message || "Server error during restore." });
@@ -134,8 +73,8 @@ router.post('/wipe', adminOnly, async (req, res) => {
       return res.status(400).json({ message: "No models provided for wiping." });
     }
 
-    // HARD LOCK: never wipe the User collection.
-    const safeModelsToWipe = modelsToWipe.filter(modelName => modelName !== 'User');
+    // HARD LOCK: never wipe the StaffAccount collection.
+    const safeModelsToWipe = modelsToWipe.filter(modelName => !['StaffAccount', 'User', 'ClientAccount'].includes(modelName));
 
     for (const modelName of safeModelsToWipe) {
       if (mongoose.modelNames().includes(modelName)) {

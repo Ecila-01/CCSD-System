@@ -1,3 +1,4 @@
+import StaffPageLoader from '../components/StaffPageLoader';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { cldThumb } from '../utils/cloudinary';
@@ -56,12 +57,18 @@ const ManageAbout = () => {
   const saveSectionToServer = async (dataToSave, sectionName) => {
     setStatusModal({ isOpen: true, type: 'loading', title: 'Saving...', message: `Updating ${sectionName}...` });
     try {
-      await axios.put(`${import.meta.env.VITE_API_URL}/api/about`, dataToSave);
+      const fields = sectionName==='Hero Image' ? ['heroImage'] : sectionName==='Hero Section' ? ['heroDescriptionParagraphs','email','phone','location'] : sectionName==='Mission Statement' ? ['missionStatement'] : sectionName==='Objectives' ? ['objectives'] : ['teamMembers'];
+      const payload=Object.fromEntries(fields.filter(key=>Object.hasOwn(dataToSave,key)).map(key=>[key,dataToSave[key]]));
+      if(!Object.keys(payload).length || Object.values(payload).some(value=>value===undefined)) throw Error('No valid content was provided.');
+      const response=await axios.put(`${import.meta.env.VITE_API_URL}/api/about`,payload);
+      const saved=response.data?.data;
+      if(!saved || Object.entries(payload).some(([key,value])=>!Object.hasOwn(saved,key) || (key!=='teamMembers' && JSON.stringify(saved[key])!==JSON.stringify(value)))) throw Error('The saved content was not confirmed.');
+      setFormData(previous=>({...previous,...Object.fromEntries(Object.keys(payload).map(key=>[key,saved[key]]))}));
       setStatusModal({
         isOpen: true, type: 'success', title: 'Saved!', message: `${sectionName} has been successfully updated.`,
         onConfirm: () => setStatusModal({ isOpen: false })
       });
-    } catch (err) {
+    } catch {
       setStatusModal({
         isOpen: true, type: 'error', title: 'Error', message: `Failed to save ${sectionName}.`,
         onConfirm: () => setStatusModal({ isOpen: false })
@@ -154,7 +161,7 @@ const ManageAbout = () => {
     }
   };
 
-  if (isLoading) return <div style={{ padding: '50px', textAlign: 'center' }}>Loading Visual Editor...</div>;
+  if (isLoading) return <StaffPageLoader label="Loading about editor…" />;
 
   const membersWithIndex = formData.teamMembers.map((m, i) => ({ ...m, originalIndex: i }));
   const directors = membersWithIndex.filter(m => Number(m.hierarchyLevel) === 1);

@@ -24,24 +24,24 @@ router.get('/', async (req, res) => {
 router.put('/', requireAuth, requireRole('admin'), async (req, res) => {
   try {
     // Whitelist the editable fields (prevents arbitrary key injection).
-    const { missionStatement, objectives, teamMembers, visionStatement, orgChart } = req.body;
-    const updateData = {
-      ...(missionStatement !== undefined && { missionStatement }),
-      ...(visionStatement !== undefined && { visionStatement }),
-      ...(objectives !== undefined && { objectives }),
-      ...(teamMembers !== undefined && { teamMembers }),
-      ...(orgChart !== undefined && { orgChart }),
-    };
+    const editable = ['email','phone','location','heroImage','heroDescriptionParagraphs','missionStatement','objectives','teamMembers'];
+    const updateData = Object.fromEntries(editable.filter(key=>Object.hasOwn(req.body,key)).map(key=>[key,req.body[key]]));
+    if(!Object.keys(updateData).length) return res.status(400).json({message:'No editable About content was provided.'});
+    for(const [key,value] of Object.entries(updateData)) {
+      const list=['heroDescriptionParagraphs','objectives','teamMembers'].includes(key);
+      if(list ? (!Array.isArray(value) || (key!=='teamMembers' && value.some(item=>typeof item!=='string'))) : typeof value!=='string') return res.status(400).json({message:`Invalid About content: ${key}.`});
+    }
+    updateData.lastUpdatedBy=String(req.user.id);
 
     const updatedAbout = await AboutContent.findOneAndUpdate(
       {},
       { $set: updateData },
-      { new: true, upsert: true }
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
 
     res.status(200).json({ message: "About page updated successfully", data: updatedAbout });
   } catch (error) {
-    res.status(500).json({ message: "Server error while updating About content" });
+    res.status(error.name==='ValidationError' || error.name==='CastError' ? 400 : 500).json({ message: 'Could not save About content. Check the fields and try again.' });
   }
 });
 

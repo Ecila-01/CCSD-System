@@ -1,54 +1,26 @@
-const express = require('express');
-const router = express.Router();
-const OfficeClosure = require('../models/OfficeClosure');
-const { requireAuth, requireRole } = require('../middleware/auth');
-
-const adminOnly = [requireAuth, requireRole('admin')];
-
-// GET /api/closures  (PUBLIC — the booking calendar needs blackout dates)
-router.get('/', async (req, res) => {
-  try {
-    const closures = await OfficeClosure.find().sort({ date: 1 });
-    res.json(closures);
-  } catch (err) {
-    res.status(500).json({ message: 'Server error fetching closures' });
-  }
+const express=require('express'),mongoose=require('mongoose');
+const router=express.Router();
+const Settings=require('../models/SystemSettings');
+const {closureError}=require('../utils/officeClosures');
+const {requireAuth,requireRole}=require('../middleware/auth');
+const adminOnly=[requireAuth,requireRole('admin')];
+// Keep the calendar API stable; records now live inside SystemSettings.
+router.get('/',async(req,res)=>{
+  try {const settings=await Settings.findOne().select('officeClosures');res.json([...(settings?.officeClosures || [])].sort((a,b)=>a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)));}
+  catch {res.status(500).json({message:'Server error fetching closures'});}
 });
-
-// POST /api/closures  (admin only)
-router.post('/', adminOnly, async (req, res) => {
+router.post('/',adminOnly,async(req,res)=>{
   try {
-    const { date, allDay, startTime, endTime, reason, createdBy } = req.body;
-    if (!date) return res.status(400).json({ message: 'A date is required.' });
-
-    const isAllDay = allDay !== false;
-    if (!isAllDay && (!startTime || !endTime)) {
-      return res.status(400).json({ message: 'Partial closures need a start and end time.' });
-    }
-
-    const closure = await new OfficeClosure({
-      date,
-      allDay: isAllDay,
-      startTime: isAllDay ? '' : startTime,
-      endTime: isAllDay ? '' : endTime,
-      reason: reason || '',
-      createdBy: createdBy || '',
-    }).save();
-
-    res.status(201).json(closure);
-  } catch (err) {
-    res.status(400).json({ message: err.message });
-  }
+    const {date,allDay=true,startTime='',endTime='',reason=''}=req.body;
+    const error=closureError({date,allDay,startTime,endTime,reason});if(error)return res.status(400).json({message:error});
+    const closure={_id:new mongoose.Types.ObjectId(),date,allDay,startTime:allDay?'':startTime,endTime:allDay?'':endTime,reason,createdBy:String(req.user.id),createdAt:new Date(),updatedAt:new Date()};
+    const settings=await Settings.findOneAndUpdate({},{$push:{officeClosures:closure}},{returnDocument:'after',upsert:true,runValidators:true});
+    res.status(201).json(settings.officeClosures.find(row=>String(row._id)===String(closure._id)));
+  } catch {res.status(400).json({message:'The office closure could not be saved.'});}
 });
-
-// DELETE /api/closures/:id  (admin only)
-router.delete('/:id', adminOnly, async (req, res) => {
-  try {
-    await OfficeClosure.findByIdAndDelete(req.params.id);
-    res.json({ message: 'Closure removed' });
-  } catch (err) {
-    res.status(500).json({ message: 'Server error deleting closure' });
-  }
+router.delete('/:id',adminOnly,async(req,res)=>{
+  if(!mongoose.isObjectIdOrHexString(req.params.id))return res.status(400).json({message:'Invalid closure reference.'});
+  try {const settings=await Settings.findOneAndUpdate({'officeClosures._id':req.params.id},{$pull:{officeClosures:{_id:req.params.id}}},{returnDocument:'after'});if(!settings)return res.status(404).json({message:'Closure not found.'});res.json({message:'Closure removed'});}
+  catch {res.status(500).json({message:'Server error deleting closure'});}
 });
-
-module.exports = router;
+module.exports=router;

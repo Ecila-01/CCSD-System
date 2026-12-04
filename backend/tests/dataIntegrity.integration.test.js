@@ -1,0 +1,60 @@
+const test=require('node:test'),assert=require('node:assert/strict'),mongoose=require('mongoose'),crypto=require('node:crypto'),path=require('node:path');
+
+test('transaction rollback, case decision races, About persistence, and actual staff deletion preserve case history', {skip:process.env.RUN_DATA_INTEGRATION!=='1'},async t=>{
+  require('dotenv').config({path:path.resolve(__dirname,'../.env'),quiet:true});
+  await mongoose.connect(process.env.MONGO_URI,{serverSelectionTimeoutMS:10000});
+  const suffix=crypto.randomBytes(8).toString('hex'),temporaryModels=[];
+  t.after(async()=>{for(const model of temporaryModels) await model.collection.drop().catch(()=>{});await mongoose.disconnect();});
+  async function temporary(name){const base=require('../models/'+name);const model=mongoose.model(name+'_Integrity_'+suffix,base.schema.clone(),'_test_integrity_'+suffix+'_'+name.toLowerCase());temporaryModels.push(model);await model.createCollection();return model;}
+  const Requests=await temporary('ServiceRequest'),Staffs=await temporary('StaffAccount'),Services=await temporary('Service'),About=await temporary('AboutContent');
+  const {selectiveRestore}=require('../utils/selectiveRestore');
+  const database={modelNames:()=>['Service','AboutContent'],model:name=>({Service:Services,AboutContent:About}[name]),startSession:()=>mongoose.startSession()};
+  const originalService=await Services.create({name:'Original service',description:'Original',status:'Active'});
+  const originalAbout=await About.create({missionStatement:'Original mission'});
+  const duplicateId=new mongoose.Types.ObjectId();
+  const backup={system:'UB CCSD',data:{AboutContent:[{_id:originalAbout._id,missionStatement:'Replacement mission'}],Service:[{_id:duplicateId,name:'Duplicate one',description:'Duplicate',status:'Active'},{_id:duplicateId,name:'Duplicate two',description:'Duplicate',status:'Active'}]}};
+  await assert.rejects(selectiveRestore(backup,database),error=>error.code===11000);
+  assert.equal((await Services.findOne()).name,'Original service');assert.equal((await About.findOne()).missionStatement,'Original mission');
+  await assert.rejects(selectiveRestore({system:'UB CCSD',data:{Service:[{}]}},database));
+  await assert.rejects(selectiveRestore({system:'UB CCSD',data:{Unknown:[]}},database));
+  backup.data.Service=[{_id:originalService._id,name:'Restored service',description:'Restored',status:'Active'}];
+  await selectiveRestore(backup,database);
+  assert.equal((await Services.findOne()).name,'Restored service');assert.equal((await About.findOne()).missionStatement,'Replacement mission');
+  const password='$2b$10$'+'a'.repeat(53);
+  const actor=await Staffs.create({name:'Same Name',email:'one@example.test',password,role:'admin'});
+  const other=await Staffs.create({name:'Same Name',email:'two@example.test',password,role:'counsellor'});
+  const RealStaff=require('../models/StaffAccount'),RealRequest=require('../models/ServiceRequest'),RealAbout=require('../models/AboutContent');
+  for(const method of ['findById','findOne','findByIdAndDelete'])t.mock.method(RealStaff,method,(...args)=>Staffs[method](...args));
+  for(const method of ['findOne','findOneAndUpdate'])t.mock.method(RealRequest,method,(...args)=>Requests[method](...args));
+  const statusHandler=require('../routes/requests').stack.find(layer=>layer.route?.path==='/:id' && layer.route.methods.patch).route.stack.at(-1).handle;
+  const response=()=>({code:200,status(code){this.code=code;return this;},json(data){this.data=data;return this;}});
+  const row=await Requests.create({serviceName:'Counselling',status:'Pending',assignedCounselorId:actor._id,assignedCounselor:actor.name,requestData:{field_1:'Saved concern'},caseNotes:[{text:'Keep this note',author:actor.name,authorId:actor._id}]});
+  const call=async(body,id=row._id)=>{const res=response();await statusHandler({params:{id:String(id)},user:{id:String(actor._id)},requestScope:{},body},res);return res;};
+  assert.equal((await call({status:'Completed'})).code,428);
+  let reads=0,release;const gate=new Promise(resolve=>{release=resolve;});
+  // Force both staff screens to read version zero before either write occurs.
+  t.mock.method(RealRequest,'findOne',(...args)=>(async()=>{const doc=await Requests.findOne(...args);if(++reads===2)release();await gate;return doc;})());
+  const outcomes=await Promise.all([call({status:'In-Progress',expectedVersion:0}),call({status:'Cancelled',expectedVersion:0})]);
+  t.mock.method(RealRequest,'findOne',(...args)=>Requests.findOne(...args));
+  assert.deepEqual(outcomes.map(res=>res.code).sort(),[200,409]);
+  let saved=await Requests.findById(row._id);assert.equal(saved.decisionVersion,1);assert.equal(saved.statusUpdates.length,1);
+  assert.equal((await call({status:'Completed',expectedVersion:0})).code,409);
+  const moved=await call({status:saved.status,assignedCounselorId:String(other._id),expectedVersion:1});assert.equal(moved.code,200);
+  saved=await Requests.findById(row._id);assert.equal(String(saved.assignedCounselorId),String(other._id));assert.equal(saved.assignmentHistory.length,1);assert.equal(String(saved.assignmentHistory[0].fromId),String(actor._id));
+  // A schedule change that keeps the same status must still reject an old screen.
+  await Requests.updateOne({_id:row._id},{$inc:{decisionVersion:1},$set:{appointmentDate:'2030-01-01'}});
+  assert.equal((await call({status:'Completed',expectedVersion:2})).code,409);
+  const deleteHandler=require('../routes/userRoutes').stack.find(layer=>layer.route?.methods.delete).route.stack.at(-1).handle;
+  const deletion=response();await deleteHandler({params:{id:String(other._id)}},deletion);assert.equal(deletion.code,200);
+  assert.equal(await Staffs.findById(other._id),null);
+  saved=await Requests.findById(row._id);assert.equal(saved.assignedCounselor,'Same Name');assert.equal(String(saved.assignedCounselorId),String(other._id));assert.equal(saved.caseNotes[0].text,'Keep this note');assert.equal(saved.assignmentHistory[0].toName,'Same Name');
+  const {assignedStaff,assignmentFor}=require('../utils/counselorIdentity');assert.equal(await assignedStaff(saved,Staffs),null);
+  assert.equal((await assignmentFor(saved.assignedCounselorId,saved,Staffs)).assignedCounselor,'Same Name');
+  const reassigned=await call({status:saved.status,assignedCounselorId:String(actor._id),expectedVersion:saved.decisionVersion});assert.equal(reassigned.code,200);assert.equal((await Requests.findById(row._id)).assignmentHistory.length,2);
+  t.mock.method(RealAbout,'findOneAndUpdate',(...args)=>About.findOneAndUpdate(...args));
+  const aboutHandler=require('../routes/aboutRoutes').stack.find(layer=>layer.route?.methods.put).route.stack.at(-1).handle;
+  const fields={heroImage:'https://example.test/hero.png',email:'contact@example.test',phone:'12345',location:'Building F',heroDescriptionParagraphs:['Saved paragraph'],missionStatement:'Saved mission',objectives:['Saved objective'],teamMembers:[{name:'Counselor',role:'Counsellor',hierarchyLevel:2}]};
+  const aboutRes=response();await aboutHandler({user:{id:String(actor._id)},body:{...fields,lastUpdatedBy:'spoofed',_id:'ignored'}},aboutRes);assert.equal(aboutRes.code,200);
+  const persisted=await About.findOne().lean();assert.equal(persisted.lastUpdatedBy,String(actor._id));for(const key of ['heroImage','email','phone','location','missionStatement'])assert.equal(persisted[key],fields[key]);assert.deepEqual(persisted.heroDescriptionParagraphs,fields.heroDescriptionParagraphs);assert.equal(persisted.teamMembers[0].name,'Counselor');
+  const invalid=response();await aboutHandler({user:{id:String(actor._id)},body:{objectives:'not a list'}},invalid);assert.equal(invalid.code,400);assert.deepEqual((await About.findOne()).objectives.toObject(),['Saved objective']);
+});

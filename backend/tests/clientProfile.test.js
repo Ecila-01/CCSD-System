@@ -1,0 +1,23 @@
+const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),jwt=require('jsonwebtoken');
+test('profile editing is client-authenticated, scoped to its owner, validated, and cannot change credentials or verified identity',async t=>{
+  const old=process.env.JWT_SECRET;process.env.JWT_SECRET=crypto.randomBytes(32).toString('hex');t.after(()=>{if(old===undefined)delete process.env.JWT_SECRET;else process.env.JWT_SECRET=old;});
+  const Client=require('../models/ClientAccount'),express=require('express');
+  const id='000000000000000000000001',other='000000000000000000000002';
+  const row={_id:id,email:'123@s.ubaguio.edu',clientType:'student',firstName:'Ana',middleName:'Maria',lastName:'Cruz',dateOfBirth:'2000-01-01',department:'SIT',course:'BSCS',yearLevel:'4th Year',mobileNumber:'09123456789',idNumber:'123',active:true,emailVerifiedAt:new Date(),authVersion:0,password:'$2b$10$'+'a'.repeat(53),otpHash:'private-hash'};
+  t.mock.method(Client,'findById',value=>({select:async()=>String(value)===id?row:null}));
+  let writes=0;
+  t.mock.method(Client,'findOneAndUpdate',async(query,update)=>{writes++;assert.equal(String(query._id),id);assert.equal(query.active,true);assert.deepEqual(query.emailVerifiedAt,{$ne:null});assert.equal(Object.hasOwn(update.$set,'password'),false);assert.equal(Object.hasOwn(update.$set,'email'),false);Object.assign(row,update.$set);return row;});
+  const app=express();app.use(express.json());app.use('/api/client-auth',require('../routes/clientAuthRoutes'));
+  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const token=jwt.sign({role:'client',version:0},process.env.JWT_SECRET,{subject:id,audience:'ccsd-client',expiresIn:'1h'});
+  const call=(body,bearer=token)=>fetch(`http://127.0.0.1:${server.address().port}/api/client-auth/me`,{method:'PATCH',headers:{'Content-Type':'application/json',...(bearer?{Authorization:`Bearer ${bearer}`}:{})},body:JSON.stringify(body)});
+  assert.equal((await call({firstName:'Changed'},'')).status,401);
+  assert.equal((await call({firstName:'Changed'},jwt.sign({user:{id,role:'admin'}},process.env.JWT_SECRET))).status,401);
+  assert.equal((await call({email:'other@s.ubaguio.edu'})).status,400);
+  assert.equal((await call({clientType:'employee'})).status,400);
+  assert.equal((await call({dateOfBirth:'2099-01-01'})).status,400);
+  assert.equal((await call({mobileNumber:'invalid'})).status,400);
+  assert.equal(writes,0);
+  const response=await call({_id:other,firstName:'Ana Marie',department:'SBAA',course:'BSA',mobileNumber:'09991234567',idNumber:'spoofed',role:'admin',active:false,password:'attacker',otpHash:'spoofed'});
+  assert.equal(response.status,200);const data=await response.json();assert.equal(data._id,id);assert.equal(data.firstName,'Ana Marie');assert.equal(data.idNumber,'123');assert.equal(data.department,'SBAA');assert.equal(row.active,true);assert.equal(row.otpHash,'private-hash');assert.equal(row.password,'$2b$10$'+'a'.repeat(53));assert.equal(Object.hasOwn(data,'password'),false);assert.equal(Object.hasOwn(data,'otpHash'),false);
+});

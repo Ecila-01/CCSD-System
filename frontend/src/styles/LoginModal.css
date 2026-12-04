@@ -128,3 +128,58 @@
   font-size: 22px;
   letter-spacing: 1px;
 }
+
+/* Client access extends the existing login modal's UB colors and form controls. */
+.account-modal { padding: 16px; box-sizing: border-box; }
+.account-modal .modalContent { box-sizing: border-box; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.account-modal .client-registration-modal { max-width: 740px; }
+.account-modal .modalLogo { margin-top: 10px; }
+.account-modal .modalHeader h2 { text-transform: uppercase; }
+.account-tabs { display: flex; border: 1px solid #ddd; margin: 24px 0; }
+.account-tabs button { flex: 1; padding: 11px 16px; border: 0; background: #fff; color: #555; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.account-tabs button[aria-selected="true"] { background: #c00000; color: #fff; }
+.account-modal button:focus-visible, .account-modal input:focus-visible, .account-modal select:focus-visible,
+.client-account-page a:focus-visible, .client-account-page button:focus-visible { outline: 2px solid #c00000; outline-offset: 3px; }
+.account-modal button:disabled { opacity: .6; cursor: wait; }
+.client-auth-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.client-password-input { position: relative; }
+.client-password-input input { padding-right: 46px; }
+.client-password-input button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; padding: 8px; background: transparent; border: 0; color: #64748b; cursor: pointer; }
+.client-field-hint { font-size: 12px; line-height: 1.5; color: #555; margin: 7px 0 0; }
+.client-text-button { padding: 0; border: 0; background: transparent; font: inherit; color: #c00000; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.client-auth-footer { text-align: center; font-size: 13px; color: #555; margin: 20px 0 0; line-height: 1.6; }
+.client-login-panel .forgotPassword .client-text-button { font-size: 13px; text-decoration: none; }
+.account-modal .loginSubmitBtn { text-transform: uppercase; }
+.client-auth-error, .client-auth-message { font-size: 13px; line-height: 1.6; padding: 12px; margin: 0 0 20px; }
+.client-auth-error { color: #991b1b; background: #fef2f2; }
+.client-auth-message { color: #14532d; background: #f0fdf4; }
+.client-otp { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.client-type, .client-profile-group { border: 0; padding: 0; margin: 0 0 26px; min-width: 0; }
+.client-type legend, .client-profile-group legend { color: #c00000; font-size: 14px; font-weight: 700; margin-bottom: 16px; }
+.client-type > div { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.client-type label { display: flex; align-items: center; gap: 7px; font-size: 14px; cursor: pointer; color: #333; }
+.client-type input { margin: 0; accent-color: #c00000; }
+.client-profile-group legend { width: 100%; box-sizing: border-box; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+.client-profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.client-profile-grid .inputGroup { min-width: 0; }
+.account-modal .inputGroup input { min-width: 0; max-width: 100%; }
+.account-modal input[readonly] { background: #f8f8f8; color: #555; }
+.client-profile-grid label span { color: #666; font-weight: 400; }
+.client-profile-grid select { width: 100%; padding: 12px; border: 1px solid #ddd; background: white; color: #333; font: inherit; font-size: 15px; box-sizing: border-box; min-width: 0; }
+.client-profile-grid .client-other { margin-top: 10px; }
+.client-account-page { max-width: 900px; padding: 48px 24px 72px; margin: 0 auto; min-height: 65vh; color: #333; }
+.client-account-page > header { display: flex; gap: 20px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.client-account-page h1 { color: #c00000; font-size: 28px; margin: 0; }
+.client-account-details { margin: 28px 0; }
+.client-account-details > div { display: grid; grid-template-columns: 180px minmax(0,1fr); gap: 20px; padding: 14px 0; border-bottom: 1px solid #eee; }
+.client-account-details dt { font-weight: 600; }
+.client-account-details dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .account-modal { padding: 12px; }
+  .account-modal .modalContent { padding: 32px 24px 24px; max-height: calc(100dvh - 24px); }
+  .client-profile-grid { grid-template-columns: minmax(0, 1fr); }
+  .client-profile-grid input, .client-profile-grid select { font-size: 16px; }
+  .client-account-page > header { align-items: flex-start; }
+  .client-account-details > div { grid-template-columns: minmax(0,1fr); gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .account-modal .modalContent { animation: none; } }

@@ -1,0 +1,81 @@
+.app:has(.client-portal) { background: #f5f6f8; }
+.app .client-portal { width: calc(100% - 64px); max-width: 1440px; margin: 32px auto 48px; padding: 0; color: #334155; }
+.client-portal .client-portal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 0 28px; }
+.client-portal-header h1 { margin: 0; color: #b90000; font-size: 28px; line-height: 1.3; }
+.client-portal-header p { color: #64748b; margin: 6px 0 0; font-size: 14px; }
+.client-portal-layout { display: grid; grid-template-columns: 190px minmax(0,1fr); gap: 28px; align-items: start; }
+.client-portal-sidebar { padding: 12px; background: #fff; border: 1px solid #e1e5eb; border-radius: 8px; position: sticky; top: 96px; }
+.client-portal-sidebar nav { display: flex; flex-direction: column; gap: 6px; }
+.client-portal-sidebar nav button { display: flex; gap: 10px; align-items: center; padding: 12px 10px; font: inherit; font-size: 14px; font-weight: 600; color: #546275; background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; text-align: left; min-height: 44px; }
+.client-portal-sidebar svg { width: 20px; height: 20px; flex-shrink: 0; }
+.client-portal-sidebar nav button[aria-current="page"] { color: #ad1017; background: #fff1f2; border-color: #f4d4d7; }
+.client-portal-sidebar nav button:hover { background: #f6f7f9; }
+.client-portal-home { display: flex; align-items: center; gap: 10px; color: #64748b; padding: 16px 10px 6px; margin-top: 12px; border-top: 1px solid #e9ecf0; font-size: 12px; text-decoration: none; }
+.client-portal-content { min-width: 0; }
+.client-portal .client-section-heading { margin-bottom: 22px; gap: 16px; }
+.client-portal h2 { color: #1e293b; font-size: 22px; margin: 0 0 6px; }
+.client-portal .client-section-heading p { color: #64748b; font-size: 13px; }
+.client-portal .client-primary-button,.client-portal .client-secondary-button { border-radius: 4px; font-size: 13px; padding: 10px 14px; }
+.client-portal .client-secondary-button { background: #fff; border-color: #cbd5e1; color: #475569; }
+.client-portal .client-primary-button { background: #c3151c; border-color: #c3151c; }
+.client-portal .client-request-count { color: #64748b; padding: 0; margin: 0 0 16px; border: 0; font-size: 12px; }
+.client-portal .client-request-list { padding: 0; margin: 0; list-style: none; }
+.client-portal .client-request-list > li { padding: 0; border: 0; margin: 0 0 22px; }
+.client-portal .client-case-panel { border: 1px solid #e1e5eb; border-radius: 8px; padding: 24px; background: #fff; }
+.client-portal .client-case-heading { margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid #edf0f3; gap: 14px; }
+.client-portal .client-case-heading h3 { color: #1e293b; font-size: 18px; margin-bottom: 7px; }
+.client-portal .client-case-reference { color: #64748b; font-size: 11px; overflow-wrap: anywhere; }
+.client-portal .client-case-heading-actions { gap: 8px; }
+.client-portal .client-request-status { font-size: 11px; padding: 4px 9px; border-radius: 3px; }
+.client-portal .client-case-workspace { display: flex; flex-direction: column; gap: 20px; padding: 0; border: 0; }
+.client-portal .client-session-list > p { margin: 0 0 8px; font-size: 11px; color: #64748b; }
+.client-portal .client-session-list > div { flex-direction: row; overflow-x: auto; gap: 8px; padding: 2px 2px 8px; scrollbar-width: thin; }
+.client-portal .client-session-list button { flex: 1 0 150px; width: auto; gap: 3px; padding: 10px 12px; border-color: #dce1e7; border-radius: 4px; color: #64748b; font-size: 11px; }
+.client-portal .client-session-list button strong { font-size: 13px; }
+.client-portal .client-session-list button[aria-pressed="true"] { background: #fff6f6; border-color: #c3151c; }
+.client-portal .client-session-detail { padding-top: 4px; }
+.client-portal .client-session-detail h4 { font-size: 17px; color: #1e293b; }
+.client-portal .client-session-columns { grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 28px; margin-top: 20px; }
+.client-portal .client-session-information .client-request-meta { padding: 16px; margin: 0 0 18px; background: #f7f9fb; border-radius: 4px; gap: 12px; }
+.client-portal .client-request-meta dd { color: #1e293b; font-size: 15px; }
+.client-portal .client-request-meta dt { color: #64748b; font-size: 11px; }
+.client-portal .client-case-actions fieldset { background: #fff; border: 1px solid #e1e5eb; padding: 16px; margin: 0; border-radius: 4px; min-width: 0; }
+.client-portal .client-case-actions legend { font-size: 14px; }
+.client-portal .client-case-actions form p { font-size: 12px; color: #64748b; }
+.client-portal .client-case-actions .client-request-actions { gap: 8px; }
+.client-portal .client-text-button { font-size: 13px; }
+.client-portal .client-conversation h5 { font-size: 15px; color: #1e293b; }
+.client-portal .case-message-list { border: 0; }
+.client-portal .case-message-list > li { border: 0; padding: 12px; margin-bottom: 8px; border-radius: 4px; background: #f5f7fa; }
+.client-portal .case-message-list > li.conversation-client { background: #fff1f2; margin-left: 20px; }
+.client-portal .case-message-meta { font-size: 11px; color: #64748b; }
+.client-portal .case-message-text { font-size: 13px; color: #334155; line-height: 1.6; }
+.client-portal .client-conversation textarea { border-radius: 4px; border-color: #cbd5e1; min-height: 90px; font-size: 13px; background: #fff; }
+.client-portal .client-conversation label { font-size: 12px; color: #475569; }
+.client-profile-identity { display: flex; justify-content: space-between; align-items: center; gap: 20px; background: #fff; border: 1px solid #e1e5eb; border-radius: 8px; padding: 22px; margin-bottom: 24px; }
+.client-profile-identity > div { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.client-profile-avatar { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: #fff1f2; color: #ad1017; font-size: 18px; font-weight: 700; }
+.client-profile-identity h3 { font-size: 17px; color: #1e293b; margin: 0 0 5px; }
+.client-profile-identity p { margin: 0; color: #64748b; font-size: 12px; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.client-profile-sections { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 24px; }
+.client-profile-sections > section,.client-profile-form fieldset { background: #fff; border: 1px solid #e1e5eb; border-radius: 8px; padding: 22px; min-width: 0; }
+.client-profile-sections h3 { font-size: 15px; color: #1e293b; margin: 0 0 20px; }
+.client-profile-sections dl { margin: 0; }
+.client-profile-sections dl > div { margin-bottom: 18px; }
+.client-profile-sections dl > div:last-child { margin-bottom: 0; }
+.client-profile-sections dt { font-size: 11px; color: #64748b; margin-bottom: 5px; }
+.client-profile-sections dd { font-size: 14px; color: #334155; margin: 0; overflow-wrap: anywhere; }
+.client-profile-form fieldset { margin: 0 0 22px; }
+.client-profile-form legend { font-size: 15px; color: #1e293b; font-weight: 700; padding: 0 6px; }
+.client-profile-form fieldset > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.client-profile-form label { font-size: 12px; font-weight: 600; color: #475569; }
+.client-profile-optional { font-weight: 400; color: #64748b; }
+.client-profile-form input { display: block; width: 100%; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 4px; font: inherit; font-size: 14px; color: #334155; padding: 10px 12px; margin-top: 8px; box-sizing: border-box; background: #fff; }
+.client-profile-form input[readonly] { background: #f1f5f9; color: #64748b; }
+.client-profile-save { display: flex; justify-content: flex-end; gap: 10px; }
+.client-profile-success { padding: 12px 16px; color: #166534; background: #edf7ef; font-size: 13px; border-radius: 4px; }
+.client-portal :focus-visible { outline: 2px solid #c3151c; outline-offset: 3px; }
+.client-portal ::selection { background: #f8d4d7; color: #5a0c12; }
+@media(max-width:900px) { .client-portal-layout { grid-template-columns: 160px minmax(0,1fr); gap: 20px; }.client-portal .client-case-panel { padding: 20px; }.client-profile-identity { flex-direction: column; align-items: flex-start; } }
+@media(max-width:760px) { .app .client-portal { width: calc(100% - 32px); margin: 24px auto 32px; }.client-portal-header h1 { font-size: 23px; }.client-portal-layout { grid-template-columns: 1fr; gap: 22px; }.client-portal-sidebar { position: static; padding: 8px; }.client-portal-sidebar nav { flex-direction: row; }.client-portal-sidebar nav button { flex: 1; justify-content: center; }.client-portal-home { justify-content: center; padding: 12px 4px 4px; margin-top: 6px; }.client-portal .client-section-heading { flex-wrap: wrap; }.client-portal .client-case-heading { flex-direction: column; }.client-portal .client-case-heading-actions { justify-content: flex-start; }.client-profile-form fieldset > div { grid-template-columns: 1fr; }.client-portal .client-session-columns { gap: 24px; }.client-portal .client-case-panel { padding: 18px; }.client-profile-identity { padding: 18px; }.client-profile-sections > section { padding: 20px; } }
+@media(prefers-reduced-motion:no-preference) { .client-portal-content { animation: client-portal-appear .2s ease-out; }@keyframes client-portal-appear { from { opacity: .8; transform: translateY(3px); }to { opacity: 1; transform: none; } } }

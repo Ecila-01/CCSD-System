@@ -1,13 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const User = require('../models/User');
+const StaffAccount = require('../models/StaffAccount');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 // @route   GET /api/users   (admin only — staff directory)
 router.get('/', requireAuth, requireRole('admin'), async (req, res) => {
   try {
-    const users = await User.find().select('-password -resetPasswordOtp -resetPasswordExpires');
+    const users = await StaffAccount.find().select('-password -resetPasswordOtp -resetPasswordExpires');
     res.json(users);
   } catch (error) {
     res.status(500).json({ message: "Server Error fetching users" });
@@ -20,7 +20,7 @@ router.get('/', requireAuth, requireRole('admin'), async (req, res) => {
 // fields — so counsellors can reassign cases without access to the full directory.
 router.get('/assignable', requireAuth, async (req, res) => {
   try {
-    const staff = await User.find().select('name role');
+    const staff = await StaffAccount.find({role:{$in:['admin','counsellor']}}).select('name role assignedDepartments');
     res.json(staff);
   } catch (error) {
     res.status(500).json({ message: "Server Error fetching assignable staff" });
@@ -36,7 +36,7 @@ router.post('/register', requireAuth, requireRole('admin'), async (req, res) => 
       return res.status(400).json({ message: "Password must be at least 8 characters." });
     }
 
-    const existingUser = await User.findOne({ email: String(email || '').toLowerCase() });
+    const existingUser = await StaffAccount.findOne({ email: String(email || '').toLowerCase() });
     if (existingUser) {
       return res.status(400).json({ message: "Email already in use" });
     }
@@ -44,7 +44,7 @@ router.post('/register', requireAuth, requireRole('admin'), async (req, res) => 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    const newUser = new User({
+    const newUser = new StaffAccount({
       name,
       email,
       password: hashedPassword,
@@ -72,8 +72,8 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     const { name, email, password, newPassword, role, assignedDepartments, notificationPreferences } = req.body;
 
-    let user = await User.findById(req.params.id);
-    if (!user) return res.status(404).json({ message: "User not found" });
+    let user = await StaffAccount.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "Staff account not found" });
 
     const updateData = {};
 
@@ -105,7 +105,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       updateData.password = await bcrypt.hash(passwordInput, salt);
     }
 
-    const updatedUser = await User.findByIdAndUpdate(
+    const updatedUser = await StaffAccount.findByIdAndUpdate(
       req.params.id,
       { $set: updateData },
       { new: true, runValidators: true }
@@ -125,8 +125,10 @@ router.put('/:id', requireAuth, async (req, res) => {
 // @route   DELETE /api/users/:id   (admin only)
 router.delete('/:id', requireAuth, requireRole('admin'), async (req, res) => {
   try {
-    await User.findByIdAndDelete(req.params.id);
-    res.json({ message: "User deleted successfully" });
+    // Actual deletion only: case assignment IDs, saved names and histories stay.
+    const deleted = await StaffAccount.findByIdAndDelete(req.params.id);
+    if(!deleted) return res.status(404).json({message:'Staff account not found.'});
+    res.json({ message: "Staff account deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: "Server Error deleting user" });
   }

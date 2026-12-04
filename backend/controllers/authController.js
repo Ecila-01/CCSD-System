@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const StaffAccount = require('../models/StaffAccount');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
@@ -13,7 +13,7 @@ const login = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ email: normEmail(email) });
+    const user = await StaffAccount.findOne({ email: normEmail(email) });
     if (!user) {
       return res.status(400).json({ message: "Invalid Credentials" });
     }
@@ -63,7 +63,7 @@ const forgotPassword = async (req, res) => {
 
   try {
     const email = normEmail(req.body.email);
-    const user = await User.findOne({ email });
+    const user = await StaffAccount.findOne({ email });
     if (!user) return uniform();
 
     // Cryptographically secure 6-digit OTP.
@@ -89,7 +89,7 @@ const validateOtp = async (req, res) => {
   const email = normEmail(req.body.email);
   const otp = String(req.body.otp || '');
 
-  const user = await User.findOne({
+  const user = await StaffAccount.findOne({
     email,
     resetPasswordExpires: { $gt: Date.now() }
   });

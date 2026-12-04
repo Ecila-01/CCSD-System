@@ -1,9 +1,12 @@
+import PageLoader from '../components/PageLoader';
 import { useState, useEffect, useCallback, useRef } from "react";
 import campusImg from "../assets/facade.webp";
 import Hero from "../components/Hero";
 import AppointmentModal from "../components/AppointmentModal";
 import "../styles/Services.css";
 import ServiceCard from "../components/ServiceCard";
+import LoginModal from '../components/LoginModal';
+import { clientApi } from '../utils/clientSession';
 
 function Services() {
   const [services, setServices] = useState([]);
@@ -12,6 +15,9 @@ function Services() {
   const pending=useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [accessError, setAccessError] = useState('');
+  const checkingAccess = useRef(false);
 
   const fetchServices=useCallback(async()=>{
     pending.current?.abort();
@@ -34,9 +40,19 @@ function Services() {
   useEffect(()=>{fetchServices();return()=>pending.current?.abort();},[fetchServices]);
   const activeServices=services.filter(service=>service.status?.toLowerCase()==='active');
 
-  const handleOpenModal = (service) => {
+  const handleOpenModal = async (service) => {
+    if (checkingAccess.current) return;
     setSelectedService(service);
-    setIsModalOpen(true);
+    setAccessError('');
+    if (!localStorage.getItem('clientToken')) { setLoginOpen(true);return; }
+    checkingAccess.current = true;
+    try {
+      await clientApi('me', undefined, { authenticated: true });
+      setIsModalOpen(true);
+    } catch (failure) {
+      if (failure.status===401) setLoginOpen(true);
+      else setAccessError('Your account could not be checked. Please try opening the service again.');
+    } finally { checkingAccess.current = false; }
   };
 
   return (
@@ -52,21 +68,10 @@ function Services() {
           <div className="servicesHeader">
             <h2>CCSD SERVICES OFFERS:</h2>
           </div>
+          {accessError && <p role="alert">{accessError}</p>}
 
           {loading ? (
-            <div className="servicesGrid">
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="skeleton-card">
-                  <div className="skeleton-text-block">
-                    <div className="skeleton-title"></div>
-                    <div className="skeleton-line"></div>
-                    <div className="skeleton-line short"></div>
-                    <div className="skeleton-button"></div>
-                  </div>
-                  <div className="skeleton-image"></div>
-                </div>
-              ))}
-            </div>
+            <PageLoader label="Loading services…" />
           ) : error ? <div role="alert"><p>{error}</p><button type="button" onClick={fetchServices}>Retry</button></div> : !activeServices.length ? <p role="status">There are no active services listed at the moment. Please contact CCSD for assistance.</p> : (
             <div className="servicesGrid">
               {activeServices
@@ -84,6 +89,7 @@ function Services() {
       </section>
 
       {/* The Dynamic Modal */}
+      <LoginModal isOpen={loginOpen} onClose={()=>setLoginOpen(false)} onClientLogin={()=>{if(selectedService)setIsModalOpen(true);}}/>
       {isModalOpen && (
         <AppointmentModal 
           isOpen={isModalOpen} 

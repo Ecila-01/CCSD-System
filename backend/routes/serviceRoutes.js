@@ -7,6 +7,8 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 
 const adminOnly = [requireAuth, requireRole('admin')];
 const { normalizeNameFields } = require('../utils/formValidation');
+const serviceFieldPolicy = import('../../shared/serviceProfileFields.mjs');
+const fieldKeys = import('../../shared/serviceFieldKeys.mjs');
 
 // GET all services (PUBLIC)
 router.get('/', async (req, res) => {
@@ -21,6 +23,9 @@ router.get('/', async (req, res) => {
 // POST a new service with IMAGE UPLOAD (admin only)
 router.post('/', adminOnly, upload.single('image'), async (req, res) => {
   try {
+    const { cleanServiceFields } = await serviceFieldPolicy;
+    const { stableFields } = await fieldKeys;
+    const definition = stableFields(cleanServiceFields(normalizeNameFields((typeof req.body.fields === 'string' ? JSON.parse(req.body.fields) : req.body.fields) || []), req.body.name));
     const imageUrl = req.file ? req.file.path : req.body.image;
 
     const service = new Service({
@@ -29,7 +34,8 @@ router.post('/', adminOnly, upload.single('image'), async (req, res) => {
       status: "Inactive",
       image: imageUrl,
       requiresScheduling: req.body.requiresScheduling === 'true',
-      fields: normalizeNameFields((typeof req.body.fields === 'string' ? JSON.parse(req.body.fields) : req.body.fields) || [])
+      fields: definition.fields,
+      nextFieldNumber: definition.nextFieldNumber,
     });
 
     const newService = await service.save();
@@ -66,6 +72,9 @@ router.delete('/:id', adminOnly, async (req, res) => {
 // PATCH (Update) a service (admin only)
 router.patch('/:id', adminOnly, upload.single('image'), async (req, res) => {
   try {
+    const { cleanServiceFields } = await serviceFieldPolicy;
+    const existing = await Service.findById(req.params.id).select('name fields archivedFields nextFieldNumber __v');
+    if (!existing) return res.status(404).json({ message: 'Service not found' });
     const updateData = {};
     if (req.body.name) updateData.name = req.body.name;
     if (req.body.description) updateData.description = req.body.description;
@@ -74,22 +83,27 @@ router.patch('/:id', adminOnly, upload.single('image'), async (req, res) => {
     }
     if (req.body.status) updateData.status = req.body.status;
     if (req.body.fields) {
-      updateData.fields = normalizeNameFields(typeof req.body.fields === 'string'
+      const { stableFields } = await fieldKeys;
+      const definition = stableFields(cleanServiceFields(normalizeNameFields(typeof req.body.fields === 'string'
         ? JSON.parse(req.body.fields)
-        : req.body.fields);
+        : req.body.fields), req.body.name || existing.name), { nextFieldNumber: existing.nextFieldNumber, existing: existing.fields });
+      updateData.fields = definition.fields;
+      updateData.nextFieldNumber = definition.nextFieldNumber;
+      const { archiveRemovedFields } = await import('../../shared/archiveServiceFields.mjs');
+      updateData.archivedFields = archiveRemovedFields(existing.fields, definition.fields, existing.archivedFields);
     }
     if (req.file) {
       updateData.image = req.file.path;
     }
 
-    const updatedService = await Service.findByIdAndUpdate(
-      req.params.id,
-      { $set: updateData },
+    const updatedService = await Service.findOneAndUpdate(
+      { _id: req.params.id, __v: existing.__v },
+      { $set: updateData, $inc: { __v: 1 } },
       { returnDocument: 'after' }
     );
 
     if (!updatedService) {
-      return res.status(404).json({ message: "Service not found" });
+      return res.status(409).json({ message: 'This service changed while you were saving. Reload it and try again.' });
     }
     res.json(updatedService);
   } catch (err) {

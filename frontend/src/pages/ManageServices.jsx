@@ -1,3 +1,4 @@
+import PageLoader from '../components/PageLoader';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -173,7 +174,7 @@ function ManageServices() {
             </div>
 
             {isLoading ? (
-              <div style={{ padding: '40px', textAlign: 'center', color: '#888' }}>Loading services from database...</div>
+              <PageLoader label="Loading services…" />
             ) : (
               <table className="services-table">
                 <thead>

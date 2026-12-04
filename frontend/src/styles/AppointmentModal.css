@@ -445,3 +445,6 @@ input[type="text"]:focus, input[type="email"]:focus, input[type="date"]:focus, i
     margin: 0.1rem !important;
   }
 }
+.referral-subject-intro { margin-bottom: 24px; }
+.referral-subject-intro h3 { color: #c00000; font-size: 18px; margin: 0 0 8px; }
+.referral-subject-intro p { color: #555; font-size: 14px; line-height: 1.6; margin: 0; }

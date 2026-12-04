@@ -1,10 +1,12 @@
 import {bookingSettings,calendarSlots,slotClosed} from '../utils/bookingCalendar';
 import React, { useState, useEffect } from "react";
+import { Link } from 'react-router-dom';
 import "../styles/AppointmentModal.css";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { validateAnswers, fullName, namePart, isLegacyName } from '../utils/formValidation';
 import { futureSlot } from '../utils/appointmentTime';
+import { clearClientSession } from '../utils/clientSession';
 
 // Preserve instruction text and make published contact addresses directly usable.
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
@@ -31,7 +33,6 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
   const [formData, setFormData] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [submittedToken, setSubmittedToken] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [liveDepts, setLiveDepts] = useState([]);
   const [closures, setClosures] = useState([]);
@@ -93,20 +94,6 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
   const formSections = computeFormSections(service?.fields || []);
   const maxFormSection = formSections.length; // number of form pages (0 = no custom fields)
   const totalSteps = maxFormSection + 1;       // +1 for the summary / review page
-
-  // --- Date Restriction Helpers ---
-  const getMinDate = () => {
-    const today = new Date();
-    const offset = today.getTimezoneOffset() * 60000;
-    return new Date(today.getTime() - offset).toISOString().split('T')[0];
-  };
-
-  const getMaxDate = () => {
-    const max = new Date();
-    max.setMonth(max.getMonth() + 2);
-    const offset = max.getTimezoneOffset() * 60000;
-    return new Date(max.getTime() - offset).toISOString().split('T')[0];
-  };
 
   // Local (timezone-safe) YYYY-MM-DD for a Date object
   const fmtLocalDate = (d) => {
@@ -197,8 +184,8 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
 
     // If we aren't on the final summary page, just move to the next step
     const fieldsToValidate = step < totalSteps ? getFieldsForStep() : service.fields;
-    const scheduleDate = service.fields.find(f => f.type === 'date' && !/birth|dob/i.test(f.label || ''));
-    const scheduleTime = service.fields.find(f => f.type === 'time');
+    const scheduleDate = service.fields.find(f => f.purpose === 'appointmentDate');
+    const scheduleTime = service.fields.find(f => f.purpose === 'appointmentTime');
     if (scheduleTime && formData[scheduleTime.name] && !futureSlot(formData[scheduleDate?.name], formData[scheduleTime.name])) {
       setSubmitError('Choose a future appointment time.'); return;
     }
@@ -256,8 +243,8 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
         status: "Pending",
         ...extractedData,
         requiresSchedule: Boolean(service.requiresScheduling),
-        appointmentDate: formData.preferredDate || formData.prefDate || "",
-        timeSlot: formData.preferredTime || formData.prefTime || "",
+        appointmentDate: formData[service.fields.find(f => f.purpose === 'appointmentDate')?.name] || '',
+        timeSlot: formData[service.fields.find(f => f.purpose === 'appointmentTime')?.name] || '',
         requestData: formData,
       };
       const student = fullName(service.fields, formData, 'student');
@@ -267,15 +254,14 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
 
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/requests`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem('clientToken') || ''}` },
         body: JSON.stringify(payload),
       });
 
       if (response.ok) {
-        const result = await response.json();
-        setSubmittedToken(result.guestToken);
         setIsSuccess(true);
       } else {
+        if (response.status===401) clearClientSession();
         const errorData = await response.json().catch(() => ({}));
         console.error("Backend rejected the request:", errorData);
         // 409 = duplicate active request (per-service limit). Show the friendly message.
@@ -329,10 +315,8 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
             <div style={{ width: "70px", height: "70px", borderRadius: "50%", backgroundColor: "#e8f5e9", color: "#2e7d32", fontSize: "35px", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px auto" }}>✓</div>
             <h2 style={{ color: "#333", margin: "0 0 10px 0", fontSize: "24px" }}>Request Submitted!</h2>
             <p style={{ color: "#666", lineHeight: "1.5", margin: "0 0 20px 0", fontSize: "15px" }}>Your request for <strong>{service.name}</strong> has been sent.</p>
-            <div style={{ backgroundColor: '#f8fafc', padding: '15px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '20px', width: '100%', boxSizing: "border-box" }}>
-              <p style={{ margin: '0 0 8px 0', fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 'bold' }}>Your Secure Tracking Link (This will be sent to your provided email)</p>
-              <code style={{ fontSize: '12px', color: '#0f172a', wordBreak: 'break-all', display: 'block' }}>{`${window.location.origin}/view-request/${submittedToken}`}</code>
-            </div>
+            <p style={{ color: '#555', margin: '0 0 20px', lineHeight: 1.6 }}>You can check its status and schedule in your client account.</p>
+            <Link to="/client-account" onClick={onClose} style={{ color: '#c00000', fontWeight: 600, marginBottom: '24px', textUnderlineOffset: '3px' }}>View my requests</Link>
             <button onClick={onClose} style={{ width: "100%", backgroundColor: "#cc0000", color: "white", border: "none", padding: "14px", fontSize: "16px", borderRadius: "6px", cursor: "pointer", fontWeight: "bold" }}>Done</button>
           </div>
         ) : (
@@ -348,6 +332,7 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
 
             <form className="dynamic-form" onSubmit={handleSubmit}>
               <div className="form-scroll-area">
+                {step === 1 && service.name.trim().toUpperCase() === 'REFERRAL' && <div className="referral-subject-intro"><h3>Person being referred</h3><p>Enter their details below. Your client account identifies you as the referrer.</p></div>}
                 {submitError && step < totalSteps && <p role="alert" style={{ color: '#b91c1c' }}>{submitError}</p>}
 
                 {/* ✅ UPGRADED: Logic Split between Form and Summary */}
@@ -370,8 +355,8 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
                                 let displayOptions = field.options || [];
                                 let isWaitingForParent = false;
 
-                                if (field.dependsOnLabel) {
-                                  const parentField = service.fields.find(f => f.label === field.dependsOnLabel);
+                                if (field.dependsOnField || field.dependsOnLabel) {
+                                  const parentField = service.fields.find(f => field.dependsOnField ? f.name === field.dependsOnField : f.label === field.dependsOnLabel);
                                   const parentValue = formData[parentField?.name];
 
                                   if (!parentValue) {
@@ -405,10 +390,10 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
                                         const isOther = val === "Other" || val === "Other:";
                                         setFormData((prev) => {
                                           const updatedData = { ...prev, [field.name]: isOther ? "Other: " : val };
-                                          const childField = service.fields.find(f => f.dependsOnLabel === field.label);
+                                          const childField = service.fields.find(f => f.dependsOnField ? f.dependsOnField === field.name : f.dependsOnLabel === field.label);
                                           if (childField) {
                                             updatedData[childField.name] = "";
-                                            const grandChildField = service.fields.find(f => f.dependsOnLabel === childField.label);
+                                            const grandChildField = service.fields.find(f => f.dependsOnField ? f.dependsOnField === childField.name : f.dependsOnLabel === childField.label);
                                             if (grandChildField) updatedData[grandChildField.name] = "";
                                           }
                                           return updatedData;
@@ -475,7 +460,7 @@ const AppointmentModal = ({ isOpen, onClose, service }) => {
                           ) : field.type === "time" ? (
                             <div className="time-pill-grid">
                               {(() => {
-                                const apptDateField = service.fields.find(f => f.type === 'date' && !/(birth|dob)/i.test(f.label || ''));
+                                const apptDateField = service.fields.find(f => f.purpose === 'appointmentDate');
                                 const selDate = apptDateField ? formData[apptDateField.name] : "";
                                 const openSlots = timeSlots.filter(slot => !isSlotClosed(selDate, slot.value) && futureSlot(selDate, slot.value, now));
                                 if (openSlots.length === 0) {

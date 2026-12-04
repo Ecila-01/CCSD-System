@@ -6,7 +6,7 @@ function personName(request, role = 'student') {
   if (first && last) {
     const middle = clean(data[role + 'MiddleName']);
     const initials = (middle.match(/[\p{L}\p{M}]+/gu) || [])
-      .map(word => Array.from(word)[0].toLocaleUpperCase()).join('.');
+      .map(word => Array.from(word)[0].toLocaleUpperCase() + '.').join('');
     return last + ', ' + first + (initials ? ' ' + initials : '');
   }
   return clean(request[role + 'Name']) || clean(data[role + 'Name']) ||

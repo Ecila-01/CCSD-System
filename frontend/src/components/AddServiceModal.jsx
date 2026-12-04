@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { MdClose, MdAdd, MdDeleteOutline, MdCloudUpload } from "react-icons/md";
 import '../styles/ServiceModal.css'; 
-import { basicInfoFields } from '../utils/formValidation';
+import { stableFields } from '../../../shared/serviceFieldKeys.mjs';
+import { cleanServiceFields } from '../../../shared/serviceProfileFields.mjs';
 
 const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
 
@@ -14,18 +15,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
   const [fields, setFields] = useState([]); 
   const [selectedFile, setSelectedFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // ✅ NEW: State to hold the live database departments
-  const [departmentsDb, setDepartmentsDb] = useState([]);
-
-  // ✅ NEW: Fetch departments when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      axios.get(`${import.meta.env.VITE_API_URL}/api/departments`)
-        .then(res => setDepartmentsDb(res.data))
-        .catch(err => console.error("Error fetching departments for form maker:", err));
-    }
-  }, [isOpen]);
-
+  const [saveError, setSaveError] = useState('');
   // 2. PRE-FILL FORM IF EDITING
   useEffect(() => {
     if (editingService) {
@@ -33,7 +23,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
       setDescription(editingService.description || '');
       setRequiresScheduling(editingService.requiresScheduling || false); 
       // Load all fields directly, no more filtering out vitals!
-      setFields(editingService.fields || []); 
+      setFields(cleanServiceFields(editingService.fields || [], editingService.name));
     } else {
       setName('');
       setDescription('');
@@ -71,6 +61,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
     if (key === 'options') {
       updatedFields[index][key] = value.split(',').map(opt => opt.trim());
     } else {
+      if (key === 'type') updatedFields[index].purpose = '';
       updatedFields[index][key] = value;
     }
     setFields(updatedFields);
@@ -86,24 +77,11 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
 
     if (templateName === 'blank') {
       newFields = [{ name: '', label: '', type: 'text', required: false, options: [], content: '' }];
-    } else if (templateName === 'basic') {
-      newFields = basicInfoFields();
-    } else if (templateName === 'academic') {
-      newFields = [
-        { label: "School / Department", type: "select", required: true, options: [], isSystemLinked: "departments" },
-        { label: "Course / Program", type: "select", required: true, options: [], isSystemLinked: "courses", dependsOnLabel: "School / Department" },
-        { label: "Year Level", type: "select", required: true, options: ["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year", "Graduate/Alumni", "N/A"], dependsOnLabel: "Course / Program" }
-      ];
-    } else if (templateName === 'contact') {
-      newFields = [
-        { label: "ID Number", type: "text", required: true, options: [] },
-        { label: "Mobile Number", type: "text", required: true, options: [] }
-      ];
     } else if (templateName === 'appointment') {
       newFields = [
         { label: "Preferred Consultation Method", type: "select", required: true, options: ["Face-to-face", "Google Meet", "Zoom", "Phone Call", "Other"] },
-        { label: "Preferred Date", type: "date", required: true, options: [] },
-        { label: "Preferred Time", type: "time", required: true, options: [] }
+        { purpose: "appointmentDate", label: "Preferred Date", type: "date", required: true, options: [] },
+        { purpose: "appointmentTime", label: "Preferred Time", type: "time", required: true, options: [] }
       ];
     }
 
@@ -119,71 +97,9 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-
-
-    // Track used keys to prevent duplicate database names
-    const usedKeys = new Set(); 
-
-    // 1. Process Fields
-    const finalFields = fields.map((field) => {
-      // --- THE COMMON FIELD INTERCEPTOR ---
-      let dbFieldName = "";
-      const lowerLabel = field.label.toLowerCase();
-
-      // NEW: Catch Email and Name to guarantee perfect DB keys
-      if (field.name) {
-        dbFieldName = field.name;
-      }
-      else if (/\b(first|middle|last) name\b/.test(lowerLabel)) {
-        const part = lowerLabel.match(/\b(first|middle|last) name\b/)[1];
-        dbFieldName = `${/referr/i.test(lowerLabel) ? 'referrer' : 'student'}${part[0].toUpperCase()+part.slice(1)}Name`;
-      }
-      else if (lowerLabel.includes('email')) {
-        dbFieldName = 'email';
-      }
-      else if (lowerLabel.includes('name')) {
-        dbFieldName = 'studentName';
-      }
-      else if (lowerLabel.includes('course') || lowerLabel.includes('program')) {
-        dbFieldName = 'courseYear';
-      } 
-      else if (lowerLabel.includes('department') || lowerLabel.includes('school of')) {
-        dbFieldName = 'department';
-      } 
-      else if (lowerLabel.includes('id number') || lowerLabel.includes('student id')) {
-        dbFieldName = 'idNumber';
-      } 
-      else if (lowerLabel.includes('mobile') || lowerLabel.includes('contact') || lowerLabel.includes('phone')) {
-        dbFieldName = 'mobileNumber';
-      }
-      else if (lowerLabel.includes('date')) {
-        dbFieldName = 'preferredDate';
-      }
-      else if (lowerLabel.includes('time')) {
-        dbFieldName = 'preferredTime';
-      } 
-      else {
-        // Fallback: If it's a truly custom question, use Regex Generator
-        dbFieldName = field.label
-          .replace(/(?:^\w|[A-Z]|\b\w)/g, (word, idx) => (idx === 0 ? word.toLowerCase() : word.toUpperCase()))
-          .replace(/\s+/g, '')
-          .replace(/[^a-zA-Z0-9]/g, ''); 
-      }
-
-      // --- COLLISION PROTECTION ---
-      let finalName = dbFieldName;
-      let counter = 1;
-      while (usedKeys.has(finalName)) {
-        finalName = `${dbFieldName}_${counter}`;
-        counter++;
-      }
-      usedKeys.add(finalName); 
-
-      return {
-        ...field,
-        name: finalName
-      };
-    });
+    setSaveError('');
+    try {
+    const finalFields = stableFields(cleanServiceFields(fields, name), { nextFieldNumber: editingService?.nextFieldNumber || 1, existing: editingService?.fields || [] }).fields;
 
     const formData = new FormData();
     formData.append('name', name);
@@ -192,7 +108,6 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
     formData.append('fields', JSON.stringify(finalFields)); 
     if (selectedFile) formData.append('image', selectedFile);
 
-    try {
       const url = editingService 
         ? `${import.meta.env.VITE_API_URL}/api/services/${editingService._id}`
         : `${import.meta.env.VITE_API_URL}/api/services`;
@@ -207,6 +122,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
       onClose();
     } catch (error) {
       console.error("Save error:", error);
+      setSaveError(error.response?.data?.message || error.message || 'Unable to save this service. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -216,48 +132,6 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
   const isEditing = !!editingService;
 
   // --- QUICK ADD MACROS ---
-  const addBasicInfo = () => {
-    const basicFields = basicInfoFields();
-    setFields([...fields, ...basicFields]);
-  };
-
-  const addAcademicProfile = () => {
-    const academicFields = [
-      {
-        label: "School / Department",
-        type: "select",
-        required: true,
-        options: [], // ✅ Leave empty!
-        isSystemLinked: "departments" // ✅ New marker
-      },
-      {
-        label: "Course / Program",
-        type: "select", 
-        required: true,
-        options: [], // ✅ Leave empty!
-        isSystemLinked: "courses", // ✅ New marker
-        dependsOnLabel: "School / Department" 
-      },
-      {
-        label: "Year Level",
-        type: "select",
-        required: true,
-        options: ["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year", "Graduate/Alumni", "N/A"],
-        dependsOnLabel: "Course / Program" 
-      }
-    ];
-
-    setFields([...fields, ...academicFields]);
-  };
-  
-  const addContactInfo = () => {
-    const contactFields = [
-      { label: "ID Number", type: "text", required: true, options: [] },
-      { label: "Mobile Number", type: "text", required: true, options: [] }
-    ];
-    setFields([...fields, ...contactFields]);
-  };
-
   const addAppointmentPrefs = () => {
     const appointmentFields = [
       { 
@@ -266,8 +140,8 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
         required: true, 
         options: ["Face-to-face", "Google Meet", "Zoom", "Phone Call", "Other"] 
       },
-      { label: "Preferred Date", type: "date", required: true, options: [] },
-      { label: "Preferred Time", type: "time", required: true, options: [] }
+      { purpose: "appointmentDate", label: "Preferred Date", type: "date", required: true, options: [] },
+      { purpose: "appointmentTime", label: "Preferred Time", type: "time", required: true, options: [] }
     ];
     setFields([...fields, ...appointmentFields]);
   };
@@ -311,6 +185,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="modal-form-wrapper">
+          {saveError && <p className="client-auth-error" role="alert">{saveError}</p>}
           <div className="modal-body">
             
             <div className="form-section">
@@ -379,37 +254,6 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                 Click to auto-generate common question sets. You can edit them after adding.
               </p>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                
-                <button
-                  type="button"
-                  onClick={addBasicInfo}
-                  style={{ padding: '5px 12px', backgroundColor: '#fff', border: '1px solid #1a73e8', color: '#1a73e8', borderRadius: '20px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', transition: 'all 0.2s' }}
-                  onMouseOver={(e) => { e.target.style.backgroundColor = '#e8f0fe'; }}
-                  onMouseOut={(e) => { e.target.style.backgroundColor = '#fff'; }}
-                >
-                  + Basic Info (Name & Email)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={addAcademicProfile}
-                  style={{ padding: '5px 12px', backgroundColor: '#fff', border: '1px solid #137333', color: '#137333', borderRadius: '20px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', transition: 'all 0.2s' }}
-                  onMouseOver={(e) => { e.target.style.backgroundColor = '#e6f4ea'; }}
-                  onMouseOut={(e) => { e.target.style.backgroundColor = '#fff'; }}
-                >
-                  + Academic Profile (Dept, Course, Year)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={addContactInfo}
-                  style={{ padding: '5px 12px', backgroundColor: '#fff', border: '1px solid #f29900', color: '#f29900', borderRadius: '20px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', transition: 'all 0.2s' }}
-                  onMouseOver={(e) => { e.target.style.backgroundColor = '#fef7e0'; }}
-                  onMouseOut={(e) => { e.target.style.backgroundColor = '#fff'; }}
-                >
-                  + Contact Info (ID & Mobile)
-                </button>
-
                 <button
                   type="button"
                   onClick={addAppointmentPrefs}
@@ -508,6 +352,14 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                         </button>
                         </div>
 
+                        {['date', 'time'].includes(field.type) && <div className="input-group">
+                          <label htmlFor={`field-purpose-${index}`}>USE THIS FIELD FOR</label>
+                          <select id={`field-purpose-${index}`} value={field.purpose || ''} onChange={e => handleFieldChange(index, 'purpose', e.target.value)}>
+                            <option value="">Service question</option>
+                            <option value={field.type === 'date' ? 'appointmentDate' : 'appointmentTime'}>{field.type === 'date' ? 'Appointment date' : 'Appointment time'}</option>
+                          </select>
+                        </div>}
+
                         {field.type === 'select' && (
                           <div className="input-group options-input">
                             <label>
@@ -551,9 +403,6 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                           {insertMenuIndex === index ? (
                             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: '400px' }}>
                               <button type="button" onClick={() => insertTemplateAt(index, 'blank')} style={miniBtnStyle}>+ Blank</button>
-                              <button type="button" onClick={() => insertTemplateAt(index, 'basic')} style={{...miniBtnStyle, color: '#1a73e8', borderColor: '#1a73e8'}}>+ Basic</button>
-                              <button type="button" onClick={() => insertTemplateAt(index, 'academic')} style={{...miniBtnStyle, color: '#137333', borderColor: '#137333'}}>+ Academic</button>
-                              <button type="button" onClick={() => insertTemplateAt(index, 'contact')} style={{...miniBtnStyle, color: '#f29900', borderColor: '#f29900'}}>+ Contact</button>
                               <button type="button" onClick={() => insertTemplateAt(index, 'appointment')} style={{...miniBtnStyle, color: '#8e24aa', borderColor: '#8e24aa'}}>+ Appt</button>
                               <button type="button" onClick={() => setInsertMenuIndex(null)} style={{...miniBtnStyle, background: '#fee2e2', color: '#dc2626', border: 'none'}}>Cancel</button>
                             </div>

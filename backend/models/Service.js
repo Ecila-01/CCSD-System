@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const fieldSchema = new mongoose.Schema({
   name: String,
+  purpose: String,
   label: String,
   type: String,
   options: [String],
@@ -9,6 +10,7 @@ const fieldSchema = new mongoose.Schema({
   section: Number, 
   content: String,
   dependsOnLabel: { type: String, default: "" },
+  dependsOnField: String,
   optionsMap: { type: mongoose.Schema.Types.Mixed, default: {} },
   isSystemLinked: String,
   namePart: { type: String, enum: ['first', 'middle', 'last'] },
@@ -22,7 +24,9 @@ const serviceSchema = new mongoose.Schema({
   description: { type: String, required: true },
   requiresScheduling: { type: Boolean, default: false },
   image: { type: String },
-  fields: [fieldSchema]
+  nextFieldNumber: { type: Number, default: 1 },
+  fields: [fieldSchema],
+  archivedFields: [fieldSchema]
 });
 
 module.exports = mongoose.model('Service', serviceSchema);

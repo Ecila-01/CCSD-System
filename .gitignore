@@ -38,3 +38,28 @@ _to_delete/
 _local/
 .vercel
 .env*
+
+# Local documentation, agent state, and generated artifacts
+*.[mM][dD]
+.impeccable/
+.agents/
+.codex/
+tmp/
+temp/
+coverage/
+playwright-report/
+test-results/
+__pycache__/
+*.py[cod]
+*.tmp
+*.temp
+*.log
+*.tsbuildinfo
+
+# Keep operational migrations; exclude one-off cleanup and QA scripts
+backend/scripts/*
+!backend/scripts/setupAccountCollections.js
+!backend/scripts/normalizeAccountData.js
+!backend/scripts/migrateCounselorIds.js
+!backend/scripts/moveClosuresToSettings.js
+!backend/scripts/removeGuestAccess.js

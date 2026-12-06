@@ -26,7 +26,8 @@ const login = async (req, res) => {
     const payload = {
       user: {
         id: user.id,
-        role: user.role
+        role: user.role,
+        version: user.authVersion || 0
       }
     };
 
@@ -69,9 +70,11 @@ const forgotPassword = async (req, res) => {
     // Cryptographically secure 6-digit OTP.
     const otp = String(crypto.randomInt(100000, 1000000));
 
-    user.resetPasswordOtp = otp;
+    if (user.resetPasswordLastSentAt && Date.now() - new Date(user.resetPasswordLastSentAt).getTime() < 60000) return uniform();
+    user.resetPasswordOtp = hashOtp(otp);
     user.resetPasswordExpires = Date.now() + 10 * 60 * 1000;
     user.resetPasswordAttempts = 0;
+    user.resetPasswordLastSentAt = new Date();
     await user.save();
 
     await sendPasswordResetOtp(user.email, otp);
@@ -109,7 +112,7 @@ const validateOtp = async (req, res) => {
     return null;
   }
 
-  if (user.resetPasswordOtp !== otp) {
+  if (!/^\d{6}$/.test(otp) || !otpMatches(user.resetPasswordOtp, otp)) {
     user.resetPasswordAttempts += 1;
     await user.save();
     res.status(400).json({ message: "Invalid or expired OTP." });
@@ -147,6 +150,7 @@ const resetPassword = async (req, res) => {
     user.resetPasswordOtp = null;
     user.resetPasswordExpires = null;
     user.resetPasswordAttempts = 0;
+    user.authVersion = (user.authVersion || 0) + 1;
     await user.save();
 
     res.status(200).json({ message: "Password updated successfully." });
@@ -155,6 +159,17 @@ const resetPassword = async (req, res) => {
     res.status(500).json({ message: "Server error while resetting password." });
   }
 };
+
+function hashOtp(otp) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `${salt}:${crypto.createHash('sha256').update(`${salt}:${otp}`).digest('hex')}`;
+}
+function otpMatches(stored, otp) {
+  if (typeof stored !== 'string' || !/^[a-f0-9]{32}:[a-f0-9]{64}$/.test(stored)) return false;
+  const [salt, digest] = stored.split(':');
+  const actual = crypto.createHash('sha256').update(`${salt}:${otp}`).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(digest, 'hex'), Buffer.from(actual, 'hex'));
+}
 
 module.exports = {
   login,

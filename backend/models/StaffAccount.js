@@ -4,6 +4,7 @@ const staffAccountSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true },
   password: { type: String, required: true },
+  authVersion: { type: Number, default: 0 },
   role: {
     type: String,
     enum: ['admin', 'counsellor'],
@@ -28,7 +29,8 @@ const staffAccountSchema = new mongoose.Schema({
   resetPasswordAttempts: {
     type: Number,
     default: 0
-  }
+  },
+  resetPasswordLastSentAt: { type: Date, default: null }
 }, { collection: 'staff_accounts' });
 
 module.exports = mongoose.model('StaffAccount', staffAccountSchema);

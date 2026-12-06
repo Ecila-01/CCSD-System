@@ -16,6 +16,7 @@ function Profile() {
   const [email, setEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -71,6 +72,10 @@ function Profile() {
         return;
       }
     }
+    if ((emailChanged || passwordAttempt) && !currentPassword) {
+      setMessage({ type: 'error', text: 'Enter your current password to change your email or password.' });
+      return;
+    }
 
     // 3. Build Payload based on Role
     // Admin sends Name/Email if changed. Counselors only ever send password + prefs.
@@ -82,6 +87,7 @@ function Profile() {
     if (passwordAttempt) {
       payload.newPassword = newPassword; // Using 'newPassword' to match backend logic
     }
+    if (emailChanged || passwordAttempt) payload.currentPassword = currentPassword;
     if (prefChanged) {
       payload.notificationPreferences = { newSubmissionEmails: emailOptIn };
     }
@@ -104,6 +110,12 @@ function Profile() {
       setMessage({ type: 'success', text: 'Profile updated successfully!' });
       setNewPassword('');
       setConfirmPassword('');
+      setCurrentPassword('');
+      if (emailChanged || passwordAttempt) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        navigate('/');
+      }
 
     } catch (error) {
       console.error("Update error:", error);
@@ -225,6 +237,10 @@ function Profile() {
                 {/* Section 2: Security */}
                 <div style={{ marginBottom: '40px' }}>
                   <h4 style={sectionHeaderStyle}>Security & Password</h4>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label htmlFor="current-staff-password" style={labelStyle}>Current Password</label>
+                    <input id="current-staff-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} style={passwordInputStyle} />
+                  </div>
                   <div className="profile-form-grid">
                     <div>
                       <label style={labelStyle}>New Password</label>

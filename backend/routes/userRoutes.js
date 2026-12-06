@@ -70,10 +70,18 @@ router.put('/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ message: "Forbidden: you can only edit your own account" });
     }
 
-    const { name, email, password, newPassword, role, assignedDepartments, notificationPreferences } = req.body;
+    const { name, email, password, newPassword, currentPassword, role, assignedDepartments, notificationPreferences } = req.body;
 
     let user = await StaffAccount.findById(req.params.id);
     if (!user) return res.status(404).json({ message: "Staff account not found" });
+
+    const passwordInput = newPassword || password;
+    const changesEmail = typeof email === 'string' && email.trim().toLowerCase() !== user.email;
+    const changesPassword = typeof passwordInput === 'string' && passwordInput.trim() !== '';
+    if (isSelf && (changesEmail || changesPassword) &&
+        (typeof currentPassword !== 'string' || !await bcrypt.compare(currentPassword, user.password))) {
+      return res.status(403).json({ message: 'Enter your current password to change your email or password.' });
+    }
 
     const updateData = {};
 
@@ -96,7 +104,6 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 
     // Password (admin dashboard sends 'password'; profile page sends 'newPassword')
-    const passwordInput = newPassword || password;
     if (passwordInput && String(passwordInput).trim() !== "") {
       if (String(passwordInput).length < 8) {
         return res.status(400).json({ message: "Password must be at least 8 characters." });
@@ -107,7 +114,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 
     const updatedUser = await StaffAccount.findByIdAndUpdate(
       req.params.id,
-      { $set: updateData },
+      { $set: updateData, ...((changesEmail || changesPassword) ? { $inc: { authVersion: 1 } } : {}) },
       { new: true, runValidators: true }
     ).select('-password -resetPasswordOtp -resetPasswordExpires');
 

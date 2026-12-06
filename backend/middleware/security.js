@@ -47,9 +47,10 @@ function rateLimit({ windowMs = 15 * 60 * 1000, max = 100, message } = {}) {
     }
     entry.count += 1;
 
-    // Opportunistic cleanup so the Map doesn't grow unbounded.
+    // Expire stale IPs, then cap active entries during bursts of distinct IPs.
     if (hits.size > 5000) {
       for (const [k, v] of hits) if (now > v.resetAt) hits.delete(k);
+      while (hits.size > 5000) hits.delete(hits.keys().next().value);
     }
 
     if (entry.count > max) {

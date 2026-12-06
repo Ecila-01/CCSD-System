@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { MdClose, MdAdd, MdDeleteOutline, MdCloudUpload } from "react-icons/md";
 import '../styles/ServiceModal.css'; 
-import { stableFields } from '../../../shared/serviceFieldKeys.mjs';
-import { cleanServiceFields } from '../../../shared/serviceProfileFields.mjs';
+import { stableFields } from '../utils/serviceFieldKeys.mjs';
+import { cleanServiceFields } from '../utils/serviceProfileFields.mjs';
 
 const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
 

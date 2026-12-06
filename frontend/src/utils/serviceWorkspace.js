@@ -1,4 +1,4 @@
-import { closedSessionStatuses, groupCaseSessions } from '../../../shared/followUpPolicy.mjs';
+import { closedSessionStatuses, groupCaseSessions } from './followUpPolicy.mjs';
 
 export function workflowFor(request) {
   const name = String(request.serviceName || '').trim();

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test('profile cleanup removes all three quick-add groups and birth dates while preserving scheduling and custom answers', async () => {
-  const { cleanServiceFields } = await import('../../shared/serviceProfileFields.mjs');
+  const { cleanServiceFields } = await import('../utils/serviceProfileFields.mjs');
   const profile = [
     { name: 'email', label: 'Email Address', type: 'email' },
     { name: 'studentFirstName', namePart: 'first', type: 'text' },
@@ -25,7 +25,7 @@ test('profile cleanup removes all three quick-add groups and birth dates while p
 });
 
 test('referral subject details remain separate from the referring client profile', async () => {
-  const { cleanServiceFields } = await import('../../shared/serviceProfileFields.mjs');
+  const { cleanServiceFields } = await import('../utils/serviceProfileFields.mjs');
   const subject = [{ name: 'studentFirstName', namePart: 'first', nameRole: 'student', type: 'text' },
     { name: 'studentEmail', label: 'Email Address (Student)', type: 'email' },
     { name: 'department', label: 'School / Department', type: 'select', isSystemLinked: 'departments' },

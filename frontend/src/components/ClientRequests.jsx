@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiRefreshCw } from 'react-icons/fi';
 import { clientApi } from '../utils/clientSession';
-import { groupCaseSessions } from '../../../shared/followUpPolicy.mjs';
+import { groupCaseSessions } from '../utils/followUpPolicy.mjs';
 import ClientCasePanel from './ClientCasePanel';
 import '../styles/RequestMessages.css';
 

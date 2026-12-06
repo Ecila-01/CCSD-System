@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test('removed questions retain their definitions and keys without changing saved answers or reusing numbers', async () => {
-  const { archiveRemovedFields } = await import('../../shared/archiveServiceFields.mjs');
-  const { stableFields } = await import('../../shared/serviceFieldKeys.mjs');
+  const { archiveRemovedFields } = await import('../utils/archiveServiceFields.mjs');
+  const { stableFields } = await import('../utils/serviceFieldKeys.mjs');
   const existing = [{ name: 'field_1', label: 'How old are you?', type: 'number' }, { name: 'field_2', label: 'Purpose', type: 'text' }];
   const answers = { field_1: '21', field_2: 'Employment' };
   const current = stableFields([existing[1]], { existing, nextFieldNumber: 3 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { statusLabel } from '../utils/statusLabel';
-import { supportsFollowUp, closedSessionStatuses } from '../../../shared/followUpPolicy.mjs';
+import { supportsFollowUp, closedSessionStatuses } from '../utils/followUpPolicy.mjs';
 import ClientRequestActions from './ClientRequestActions';
 import ClientRequestMessages from './ClientRequestMessages';
 import FollowUpScheduler from './FollowUpScheduler';

@@ -1,6 +1,6 @@
 async function normalizeAccountData(services, requests, clients) {
-  const { cleanServiceFields, isClientProfileField } = await import('../../shared/serviceProfileFields.mjs');
-  const { stableFields } = await import('../../shared/serviceFieldKeys.mjs');
+  const { cleanServiceFields, isClientProfileField } = await import('./serviceProfileFields.mjs');
+  const { stableFields } = await import('./serviceFieldKeys.mjs');
   const definitions = new Map();
   const normalizedServices = services.map(service => {
     const remaining = cleanServiceFields(service.fields || [], service.name);

@@ -7,7 +7,7 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 
 function createFollowUp({ Requests = Request, Services = Service, Clients = Client, SystemSettings = Settings } = {}) {
   return async ({ sourceId, scope, appointmentDate, timeSlot, actor, completeCurrent = false, statusNote = '', expectedVersion }) => {
-    const { supportsFollowUp, closedSessionStatuses } = await import('../../shared/followUpPolicy.mjs');
+    const { supportsFollowUp, closedSessionStatuses } = await import('./followUpPolicy.mjs');
     const transaction = await Requests.startSession();
     let output;
     try {

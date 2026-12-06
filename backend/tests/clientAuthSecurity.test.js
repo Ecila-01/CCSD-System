@@ -45,7 +45,7 @@ test('client sessions reject staff tokens, inactive accounts, and pre-reset sess
 });
 
 test('shared input validation applies exact domains and rejects bcrypt truncation and mismatched passwords', async () => {
-  const {clientEmailError,clientPasswordError,studentIdFromEmail}=await import('../../shared/clientAuthValidation.mjs');
+  const {clientEmailError,clientPasswordError,studentIdFromEmail}=await import('../utils/clientAuthValidation.mjs');
   assert.equal(studentIdFromEmail(' 2207315@S.UBAGUIO.EDU '),'2207315');
   assert.equal(studentIdFromEmail('0000123@s.ubaguio.edu'),'0000123');
   assert.equal(studentIdFromEmail('2207315@s.ubaguio.edu.attacker.test'),'');

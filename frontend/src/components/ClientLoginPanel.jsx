@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdVisibility, MdVisibilityOff } from 'react-icons/md';
-import { clientEmailError, clientPasswordError, clientNameError, clientMobileError, normalizeClientEmail, studentIdFromEmail } from '../../../shared/clientAuthValidation.mjs';
+import { clientEmailError, clientPasswordError, clientNameError, clientMobileError, normalizeClientEmail, studentIdFromEmail } from '../utils/clientAuthValidation.mjs';
 import { clientApi, saveClientSession } from '../utils/clientSession';
 
 const emptyProfile = { clientType: 'student', firstName: '', middleName: '', lastName: '', dateOfBirth: '', department: '', course: '', yearLevel: '', idNumber: '', mobileNumber: '', organization: '' };

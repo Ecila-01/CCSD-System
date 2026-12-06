@@ -62,7 +62,7 @@ test('client actions require verified ownership, guard state changes, validate s
 });
 
 test('self-rescheduling is available before active appointments and after a staff prompt, but never for closed or unscheduled requests', async () => {
-  const { canClientReschedule } = await import('../../shared/clientRescheduling.mjs');
+  const { canClientReschedule } = await import('../utils/clientRescheduling.mjs');
   const now = new Date('2026-12-04T08:00:00Z');
   const future = { requiresSchedule: true, appointmentDate: '2026-12-07', timeSlot: '09:30' };
   for (const status of ['Pending', 'In-Progress', 'Reschedule Requested']) assert.equal(canClientReschedule({ ...future, status }, now), true);

@@ -22,7 +22,7 @@ test('normalization removes copied profiles, preserves referral answers, and rem
 });
 
 test('question identities survive editing, reordering and deletion and never reuse retired numbers', async () => {
-  const { stableFields } = await import('../../shared/serviceFieldKeys.mjs');
+  const { stableFields } = await import('../utils/serviceFieldKeys.mjs');
   const first = stableFields([{ _id: 'one', label: 'Question' }, { _id: 'two', label: 'Another question' }]);
   const changed = stableFields([{ ...first.fields[1], label: 'Renamed' }, { label: 'New question' }], { existing: first.fields, nextFieldNumber: first.nextFieldNumber });
   assert.deepEqual(changed.fields.map(f => f.name), ['field_2', 'field_3']);

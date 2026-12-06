@@ -10,7 +10,7 @@ function createClientRequests(Model = ServiceRequest) {
     // gain access through clientId, an email match, or a query parameter.
     const scope = { submittedByClientId: req.client._id };
     try {
-      const { groupCaseSessions } = await import('../../shared/followUpPolicy.mjs');
+      const { groupCaseSessions } = await import('../utils/followUpPolicy.mjs');
       const rows = await Model.find(scope)
         .select('rootCaseId parentSessionId followUpSessionId sessionNumber serviceName status requiresSchedule appointmentDate timeSlot createdAt statusUpdates.status statusUpdates.updatedAt clientMessages')
         .sort({ createdAt: -1, _id: -1 }).lean();

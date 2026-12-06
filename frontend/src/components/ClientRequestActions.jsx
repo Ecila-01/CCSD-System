@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { clientApi } from '../utils/clientSession';
 import { bookingSettings } from '../utils/bookingCalendar';
-import { canClientReschedule } from '../../../shared/clientRescheduling.mjs';
+import { canClientReschedule } from '../utils/clientRescheduling.mjs';
 
 export default function ClientRequestActions({ request, onUpdated }) {
   const [mode, setMode] = useState('');

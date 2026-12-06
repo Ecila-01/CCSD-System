@@ -7,8 +7,8 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 
 const adminOnly = [requireAuth, requireRole('admin')];
 const { normalizeNameFields } = require('../utils/formValidation');
-const serviceFieldPolicy = import('../../shared/serviceProfileFields.mjs');
-const fieldKeys = import('../../shared/serviceFieldKeys.mjs');
+const serviceFieldPolicy = import('../utils/serviceProfileFields.mjs');
+const fieldKeys = import('../utils/serviceFieldKeys.mjs');
 
 // GET all services (PUBLIC)
 router.get('/', async (req, res) => {
@@ -89,7 +89,7 @@ router.patch('/:id', adminOnly, upload.single('image'), async (req, res) => {
         : req.body.fields), req.body.name || existing.name), { nextFieldNumber: existing.nextFieldNumber, existing: existing.fields });
       updateData.fields = definition.fields;
       updateData.nextFieldNumber = definition.nextFieldNumber;
-      const { archiveRemovedFields } = await import('../../shared/archiveServiceFields.mjs');
+      const { archiveRemovedFields } = await import('../utils/archiveServiceFields.mjs');
       updateData.archivedFields = archiveRemovedFields(existing.fields, definition.fields, existing.archivedFields);
     }
     if (req.file) {

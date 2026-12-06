@@ -12,7 +12,7 @@ import CaseClientMessages from './CaseClientMessages';
 import '../styles/RequestMessages.css';
 import '../styles/RequestDetails.css';
 import FollowUpScheduler from './FollowUpScheduler';
-import { supportsFollowUp, closedSessionStatuses, groupCaseSessions } from '../../../shared/followUpPolicy.mjs';
+import { supportsFollowUp, closedSessionStatuses, groupCaseSessions } from '../utils/followUpPolicy.mjs';
 
 const RequestDetailsModal = ({ request, onClose, onStatusUpdate, relatedSessions = [], onSelectSession, onFollowUpCreated, sessionLoadError = '' }) => {
   const [showFollowUp, setShowFollowUp] = useState(false);

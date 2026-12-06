@@ -37,7 +37,7 @@ test('linked follow-ups atomically complete/create, serialize duplicates, retain
   const pending=await followUp({sourceId:child._id,scope:{submittedByClientId:client._id},appointmentDate:date,timeSlot:'10:00'});
   assert.equal(pending.status,'Pending');assert.equal(pending.sessionNumber,3);assert.equal(String(pending.rootCaseId),String(source._id));
   assert.equal((await Requests.findById(source._id)).sessionCount,3);assert.equal((await Requests.findById(child._id)).status,'Completed');
-  const {groupCaseSessions}=await import('../../shared/followUpPolicy.mjs');const groups=groupCaseSessions(await Requests.find().lean());assert.equal(groups.length,1);assert.equal(groups[0].sessionCount,3);assert.equal(groups[0].caseStatus,'Ongoing');
+  const {groupCaseSessions}=await import('../utils/followUpPolicy.mjs');const groups=groupCaseSessions(await Requests.find().lean());assert.equal(groups.length,1);assert.equal(groups[0].sessionCount,3);assert.equal(groups[0].caseStatus,'Ongoing');
   const denied=await Requests.create({submittedByClientId:client._id,serviceId:service._id,serviceName:'Referral',requiresSchedule:true,status:'Completed',requestData:{}});
   await assert.rejects(followUp({sourceId:denied._id,scope:{},appointmentDate:date,timeSlot:'11:00',actor}),error=>error.status===400);
 });

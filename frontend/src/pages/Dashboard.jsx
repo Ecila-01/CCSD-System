@@ -8,7 +8,7 @@ import RequestLoadState from '../components/RequestLoadState';
 import WelcomeCard from '../components/WelcomeCard';
 import StatsGrid from '../components/StatsGrid';
 import { DateCell, ServiceBadge, StatusBadge } from '../components/WorkflowTable';
-import { groupCaseSessions } from '../../../shared/followUpPolicy.mjs';
+import { groupCaseSessions } from '../utils/followUpPolicy.mjs';
 import useRequests from '../hooks/useRequests';
 import { attentionReasons, closedRequest, manilaDay, requestPath, workflowFor } from '../utils/serviceWorkspace';
 import { personName } from '../utils/displayName';

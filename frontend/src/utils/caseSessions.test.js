@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupCaseSessions, supportsFollowUp } from '../../../shared/followUpPolicy.mjs';
+import { groupCaseSessions, supportsFollowUp } from './followUpPolicy.mjs';
 
 test('linked sessions form one case, unrelated requests from the same client remain separate, and next appointment is chosen',()=>{
   const sessions=[{_id:'root',status:'Completed',serviceName:'Counselling',submittedByClientId:'client',createdAt:'2026-12-01',sessionNumber:1},{_id:'second',rootCaseId:'root',sessionNumber:2,status:'Completed',createdAt:'2026-12-02'},{_id:'third',rootCaseId:'root',sessionNumber:3,status:'Pending',appointmentDate:'2026-12-14',timeSlot:'09:00',createdAt:'2026-12-03'},{_id:'unrelated',submittedByClientId:'client',status:'Completed',createdAt:'2026-12-04'}];

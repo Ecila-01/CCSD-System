@@ -3,7 +3,7 @@ import StaffPageLoader from '../components/StaffPageLoader';
 import {personName} from '../utils/displayName';
 import useRequests from '../hooks/useRequests';
 import RequestLoadState from '../components/RequestLoadState';
-import { groupCaseSessions } from '../../../shared/followUpPolicy.mjs';
+import { groupCaseSessions } from '../utils/followUpPolicy.mjs';
 import {reportDate,reportMonth,completedStatus} from '../utils/reportDates';
 import React, { useState, useMemo, useRef } from 'react';
 import Sidebar from '../components/Sidebar';

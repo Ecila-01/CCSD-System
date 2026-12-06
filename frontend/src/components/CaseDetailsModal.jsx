@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import RequestDetailsModal from './RequestDetailsModal';
-import { supportsFollowUp } from '../../../shared/followUpPolicy.mjs';
+import { supportsFollowUp } from '../utils/followUpPolicy.mjs';
 
 export default function CaseDetailsModal({ request, onClose, onStatusUpdate }) {
   const [loaded, setLoaded] = useState(null);

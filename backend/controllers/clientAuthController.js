@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const ClientAccount = require('../models/ClientAccount');
 const { sendClientOtp } = require('../utils/mailer');
 const { secretSelection, clientProfile, publicClient, hashOtp, otpMatches, clearOtp } = require('../utils/clientAccountAuth');
-const validation = import('../../shared/clientAuthValidation.mjs');
+const validation = import('../utils/clientAuthValidation.mjs');
 const dummyPassword = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
 const RESET_MESSAGE = 'If this email belongs to an active, verified account, a reset code has been sent.';
 

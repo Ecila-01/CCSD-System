@@ -90,7 +90,7 @@ router.patch('/requests/:id/reschedule', requireClient, async (req, res) => {
     if (typeof statusNote !== 'string' || statusNote.length > 1000) return res.status(400).json({ message: 'Use a note of up to 1,000 characters.' });
     const current = await resolveRequestClients(await ServiceRequest.findOne({ _id: req.params.id, submittedByClientId: req.client._id }));
     if (!current) return res.status(404).json({ message: 'Request not found.' });
-    const { canClientReschedule } = await import('../../shared/clientRescheduling.mjs');
+    const { canClientReschedule } = await import('../utils/clientRescheduling.mjs');
     if (!canClientReschedule(current)) {
       return res.status(400).json({ message: 'This request cannot be rescheduled.' });
     }

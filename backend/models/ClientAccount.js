@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const { validName } = require('../utils/formValidation');
-const clientValidation = import('../../shared/clientAuthValidation.mjs');
+const clientValidation = import('../utils/clientAuthValidation.mjs');
 
 const clientAccountSchema = new mongoose.Schema({
   clientType: { type: String, enum: ['student', 'employee', 'alumni_outsider'], required: true },

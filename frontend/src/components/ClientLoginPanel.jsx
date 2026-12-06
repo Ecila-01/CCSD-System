@@ -121,7 +121,7 @@ export default function ClientLoginPanel({ onClose, onSignedIn, onRegisterChange
   const department = departments.find(item => item.name === profile.department);
   const courses = department?.courses || [];
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
-  const emailHint = profile.clientType === 'student' ? 'Use your student ID, such as 20193357@s.ubaguio.edu.' : profile.clientType === 'employee' ? 'Use your @e.ubaguio.edu email.' : 'Use an email address you can access.';
+  const emailHint = profile.clientType === 'student' ? 'Use your student ID.' : profile.clientType === 'employee' ? 'Use your @e.ubaguio.edu email.' : 'Use an email address you can access.';
   const emailInput = <div className="inputGroup"><label htmlFor="client-email">Email address</label><input id="client-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={event => {setEmail(event.target.value);setUnverified(false);}} aria-describedby={isRegister ? 'client-email-hint' : undefined}/>{isRegister && <p id="client-email-hint" className="client-field-hint">{emailHint}</p>}</div>;
   const otpInput = <div className="inputGroup"><label htmlFor="client-otp">Six-digit code</label><input id="client-otp" className="client-otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, ''))}/><p className="client-field-hint">Sent to {email}. The code expires in 10 minutes.</p></div>;
   const actionLabel = { login: 'Sign in', register: 'Create account', verify: 'Verify email', forgot: 'Send reset code', reset: 'Reset password' }[view];

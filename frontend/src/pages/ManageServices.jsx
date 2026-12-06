@@ -16,6 +16,8 @@ function ManageServices() {
   const navigate = useNavigate();
 
   const [services, setServices] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
   const [isLoading, setIsLoading] = useState(true);
   const [viewingService, setViewingService] = useState(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -34,6 +36,7 @@ function ManageServices() {
     try {
       const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/services`);
       setServices(response.data);
+      setCurrentPage(page => Math.min(page, Math.max(1, Math.ceil(response.data.length / pageSize))));
       setIsLoading(false);
     } catch (error) {
       console.error("Error fetching services:", error);
@@ -122,6 +125,8 @@ function ManageServices() {
       });
     }
   };
+  const totalPages = Math.ceil(services.length / pageSize);
+  const visibleServices = services.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   
   return (
     <div className="dashboard-container">
@@ -186,9 +191,9 @@ function ManageServices() {
                   {services.length === 0 ? (
                     <tr><td colSpan="5" style={{ textAlign: 'center', padding: '30px', color: '#999' }}>No services found.</td></tr>
                   ) : (
-                    services.map((svc, index) => (
+                    visibleServices.map((svc, index) => (
                       <tr key={svc._id}>
-                        <td className="index-col">{(index + 1).toString().padStart(2, '0')}</td>
+                        <td className="index-col">{((currentPage - 1) * pageSize + index + 1).toString().padStart(2, '0')}</td>
                         <td className="name-col"><span className={`dot ${index % 2 === 0 ? 'dot-red' : 'dot-blue'}`}></span>{svc.name}</td>
                         <td className="desc-col">{svc.description}</td>
                         {/* Inside your services.map */}
@@ -212,10 +217,12 @@ function ManageServices() {
             )}
             
             <div className="table-footer">
-              <span>Showing {services.length > 0 ? 1 : 0}-{Math.min(5, services.length)} of {services.length} Services</span>
-              <div className="pagination">
-                <button>&lt;</button><button className="active">1</button><button>2</button><button>&gt;</button>
-              </div>
+              <span>Showing {services.length ? (currentPage - 1) * pageSize + 1 : 0}-{Math.min(currentPage * pageSize, services.length)} of {services.length} Services</span>
+              {totalPages > 1 && <div className="pagination" aria-label="Service pages">
+                <button type="button" disabled={currentPage === 1} onClick={() => setCurrentPage(page => page - 1)} aria-label="Previous page">&lt;</button>
+                {Array.from({ length: totalPages }, (_, index) => <button type="button" key={index} className={currentPage === index + 1 ? 'active' : ''} onClick={() => setCurrentPage(index + 1)} aria-label={`Page ${index + 1}`} aria-current={currentPage === index + 1 ? 'page' : undefined}>{index + 1}</button>)}
+                <button type="button" disabled={currentPage === totalPages} onClick={() => setCurrentPage(page => page + 1)} aria-label="Next page">&gt;</button>
+              </div>}
             </div>
           </div>
         </section>

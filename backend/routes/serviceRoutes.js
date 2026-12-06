@@ -23,9 +23,10 @@ router.get('/', async (req, res) => {
 // POST a new service with IMAGE UPLOAD (admin only)
 router.post('/', adminOnly, upload.single('image'), async (req, res) => {
   try {
-    const { cleanServiceFields } = await serviceFieldPolicy;
+    const { cleanServiceFields, withAppointmentFields } = await serviceFieldPolicy;
     const { stableFields } = await fieldKeys;
-    const definition = stableFields(cleanServiceFields(normalizeNameFields((typeof req.body.fields === 'string' ? JSON.parse(req.body.fields) : req.body.fields) || []), req.body.name));
+    const scheduled = req.body.requiresScheduling === 'true';
+    const definition = stableFields(withAppointmentFields(cleanServiceFields(normalizeNameFields((typeof req.body.fields === 'string' ? JSON.parse(req.body.fields) : req.body.fields) || []), req.body.name), scheduled));
     const imageUrl = req.file ? req.file.path : req.body.image;
 
     const service = new Service({
@@ -33,7 +34,7 @@ router.post('/', adminOnly, upload.single('image'), async (req, res) => {
       description: req.body.description,
       status: "Inactive",
       image: imageUrl,
-      requiresScheduling: req.body.requiresScheduling === 'true',
+      requiresScheduling: scheduled,
       fields: definition.fields,
       nextFieldNumber: definition.nextFieldNumber,
     });
@@ -72,8 +73,8 @@ router.delete('/:id', adminOnly, async (req, res) => {
 // PATCH (Update) a service (admin only)
 router.patch('/:id', adminOnly, upload.single('image'), async (req, res) => {
   try {
-    const { cleanServiceFields } = await serviceFieldPolicy;
-    const existing = await Service.findById(req.params.id).select('name fields archivedFields nextFieldNumber __v');
+    const { cleanServiceFields, withAppointmentFields } = await serviceFieldPolicy;
+    const existing = await Service.findById(req.params.id).select('name fields archivedFields nextFieldNumber requiresScheduling __v');
     if (!existing) return res.status(404).json({ message: 'Service not found' });
     const updateData = {};
     if (req.body.name) updateData.name = req.body.name;
@@ -82,11 +83,12 @@ router.patch('/:id', adminOnly, upload.single('image'), async (req, res) => {
       updateData.requiresScheduling = req.body.requiresScheduling === 'true';
     }
     if (req.body.status) updateData.status = req.body.status;
-    if (req.body.fields) {
+    if (req.body.fields || req.body.requiresScheduling !== undefined) {
       const { stableFields } = await fieldKeys;
-      const definition = stableFields(cleanServiceFields(normalizeNameFields(typeof req.body.fields === 'string'
+      const suppliedFields = req.body.fields === undefined ? existing.fields : (typeof req.body.fields === 'string'
         ? JSON.parse(req.body.fields)
-        : req.body.fields), req.body.name || existing.name), { nextFieldNumber: existing.nextFieldNumber, existing: existing.fields });
+        : req.body.fields);
+      const definition = stableFields(withAppointmentFields(cleanServiceFields(normalizeNameFields(suppliedFields), req.body.name || existing.name), updateData.requiresScheduling ?? existing.requiresScheduling), { nextFieldNumber: existing.nextFieldNumber, existing: existing.fields });
       updateData.fields = definition.fields;
       updateData.nextFieldNumber = definition.nextFieldNumber;
       const { archiveRemovedFields } = await import('../utils/archiveServiceFields.mjs');

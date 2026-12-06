@@ -1,6 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('appointment setting adds required questions once and reuses legacy date and time fields', async () => {
+  const { withAppointmentFields } = await import('../utils/serviceProfileFields.mjs');
+  const legacy = [{ name: 'preferredDate', label: 'Preferred Date', type: 'date' }, { name: 'preferredTime', label: 'Preferred Time', type: 'time' }];
+  const fields = withAppointmentFields(legacy, true);
+  assert.equal(fields.length, 3);
+  assert.deepEqual(fields.map(field => field.purpose), ['appointmentDate', 'appointmentTime', 'consultationMethod']);
+  assert.ok(fields.every(field => field.required));
+  assert.equal(withAppointmentFields(fields, true).length, 3);
+  assert.deepEqual(legacy, [{ name: 'preferredDate', label: 'Preferred Date', type: 'date' }, { name: 'preferredTime', label: 'Preferred Time', type: 'time' }]);
+});
+
 test('profile cleanup removes all three quick-add groups and birth dates while preserving scheduling and custom answers', async () => {
   const { cleanServiceFields } = await import('../utils/serviceProfileFields.mjs');
   const profile = [

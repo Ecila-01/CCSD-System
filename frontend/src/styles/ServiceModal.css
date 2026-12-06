@@ -636,3 +636,10 @@
 .request-account-profile dt { font-size: 12px; color: #555; margin-bottom: 4px; }
 .request-account-profile dd { font-size: 14px; color: #333; margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .request-account-profile dl { grid-template-columns: minmax(0, 1fr); } }
+.add-service-card { position: relative; }
+.field-drag-handle { border: 0; background: transparent; color: #64748b; cursor: grab; display: inline-flex; align-items: center; padding: 4px; }
+.field-drag-handle:active { cursor: grabbing; }
+.field-drop-target { outline: 2px dashed #c3151c; outline-offset: 2px; }
+.field-order-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.field-order-actions button:disabled { opacity: .4; cursor: default; }
+.modal-overlay.service-builder-preview { z-index: 10001; }

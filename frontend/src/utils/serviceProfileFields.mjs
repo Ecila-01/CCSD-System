@@ -41,3 +41,17 @@ export function cleanServiceFields(fields = [], serviceName = '') {
     return field;
   });
 }
+
+export function withAppointmentFields(fields, requiresScheduling) {
+  if (!requiresScheduling) return fields;
+  const result = fields.map(field => ({ ...field }));
+  const method = result.find(field => field.purpose === 'consultationMethod' || /^preferred consultation method$/i.test(String(field.label || '').trim()));
+  if (!method) result.push({ purpose: 'consultationMethod', label: 'Preferred Consultation Method', type: 'select', required: true, options: ['Face-to-face', 'Google Meet', 'Zoom', 'Phone Call', 'Other'] });
+  else { method.purpose = 'consultationMethod'; method.type = 'select'; method.required = true; }
+  for (const [purpose, label, type] of [['appointmentDate', 'Preferred Date', 'date'], ['appointmentTime', 'Preferred Time', 'time']]) {
+    const field = result.find(item => item.purpose === purpose || (item.type === type && (purpose === 'appointmentDate' ? /^(preferredDate|prefDate)$/i : /^(preferredTime|prefTime)$/i).test(item.name || '') && !/birth|dob/i.test(item.label || '')));
+    if (!field) result.push({ purpose, label, type, required: true, options: [] });
+    else { field.purpose = purpose; field.type = type; field.required = true; }
+  }
+  return result;
+}

@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { MdClose, MdAdd, MdDeleteOutline, MdCloudUpload } from "react-icons/md";
+import { MdClose, MdAdd, MdDeleteOutline, MdCloudUpload, MdDragIndicator } from "react-icons/md";
 import '../styles/ServiceModal.css'; 
 import { stableFields } from '../utils/serviceFieldKeys.mjs';
-import { cleanServiceFields } from '../utils/serviceProfileFields.mjs';
+import { cleanServiceFields, withAppointmentFields } from '../utils/serviceProfileFields.mjs';
+import AppointmentModal from './AppointmentModal';
+import { computeFormSections } from '../utils/formPages';
 
 const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
 
-  const [insertMenuIndex, setInsertMenuIndex] = useState(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [dragTarget, setDragTarget] = useState(null);
   // --- STATE ---
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -18,12 +21,13 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
   const [saveError, setSaveError] = useState('');
   // 2. PRE-FILL FORM IF EDITING
   useEffect(() => {
+    setShowPreview(false);
     if (editingService) {
       setName(editingService.name || '');
       setDescription(editingService.description || '');
       setRequiresScheduling(editingService.requiresScheduling || false); 
       // Load all fields directly, no more filtering out vitals!
-      setFields(cleanServiceFields(editingService.fields || [], editingService.name));
+      setFields(withAppointmentFields(cleanServiceFields(editingService.fields || [], editingService.name), editingService.requiresScheduling));
     } else {
       setName('');
       setDescription('');
@@ -58,6 +62,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
 
   const handleFieldChange = (index, key, value) => {
     const updatedFields = [...fields];
+    if (requiresScheduling && ['appointmentDate', 'appointmentTime', 'consultationMethod'].includes(updatedFields[index].purpose) && ['type', 'purpose', 'required'].includes(key)) return;
     if (key === 'options') {
       updatedFields[index][key] = value.split(',').map(opt => opt.trim());
     } else {
@@ -68,30 +73,26 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
   };
 
   const handleRemoveField = (index) => {
+    if (requiresScheduling && ['appointmentDate', 'appointmentTime', 'consultationMethod'].includes(fields[index].purpose)) return;
     setFields(fields.filter((_, i) => i !== index));
   };
 
   // ✅ NEW: Smart Insert Function
-  const insertTemplateAt = (index, templateName) => {
-    let newFields = [];
+  const insertQuestion = index => setFields(current => {
+    const updated = [...current];
+    updated.splice(index, 0, { name: '', label: '', type: 'text', required: false, options: [], content: '' });
+    return updated;
+  });
 
-    if (templateName === 'blank') {
-      newFields = [{ name: '', label: '', type: 'text', required: false, options: [], content: '' }];
-    } else if (templateName === 'appointment') {
-      newFields = [
-        { label: "Preferred Consultation Method", type: "select", required: true, options: ["Face-to-face", "Google Meet", "Zoom", "Phone Call", "Other"] },
-        { purpose: "appointmentDate", label: "Preferred Date", type: "date", required: true, options: [] },
-        { purpose: "appointmentTime", label: "Preferred Time", type: "time", required: true, options: [] }
-      ];
-    }
-
-    const updatedFields = [...fields];
-    // splice() inserts the newFields array exactly at (index + 1)
-    updatedFields.splice(index + 1, 0, ...newFields); 
-    setFields(updatedFields);
-    setInsertMenuIndex(null); // Close the menu
+  const moveQuestion = (from, to) => {
+    if (!Number.isInteger(from) || from === to || from < 0 || to < 0 || to >= fields.length) return;
+    setFields(current => {
+      const updated = [...current];
+      updated.splice(to, 0, updated.splice(from, 1)[0]);
+      return updated;
+    });
+    setDragTarget(null);
   };
-
 
   // --- SUBMIT LOGIC ---
   const handleSubmit = async (e) => {
@@ -99,7 +100,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
     setIsSubmitting(true);
     setSaveError('');
     try {
-    const finalFields = stableFields(cleanServiceFields(fields, name), { nextFieldNumber: editingService?.nextFieldNumber || 1, existing: editingService?.fields || [] }).fields;
+    const finalFields = stableFields(withAppointmentFields(cleanServiceFields(fields, name), requiresScheduling), { nextFieldNumber: editingService?.nextFieldNumber || 1, existing: editingService?.fields || [] }).fields;
 
     const formData = new FormData();
     formData.append('name', name);
@@ -131,27 +132,24 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
   // 3. DYNAMIC UI LABELS
   const isEditing = !!editingService;
 
-  // --- QUICK ADD MACROS ---
-  const addAppointmentPrefs = () => {
-    const appointmentFields = [
-      { 
-        label: "Preferred Consultation Method", 
-        type: "select", 
-        required: true, 
-        options: ["Face-to-face", "Google Meet", "Zoom", "Phone Call", "Other"] 
-      },
-      { purpose: "appointmentDate", label: "Preferred Date", type: "date", required: true, options: [] },
-      { purpose: "appointmentTime", label: "Preferred Time", type: "time", required: true, options: [] }
-    ];
-    setFields([...fields, ...appointmentFields]);
-  };
-
-
   const miniBtnStyle = {
     padding: '4px 8px', background: '#fff', border: '1px solid #cbd5e1', 
     color: '#475569', borderRadius: '4px', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold'
   };
+  const previewService = {
+    name: name.trim() || 'Untitled service',
+    description,
+    requiresScheduling,
+    fields: withAppointmentFields(cleanServiceFields(fields, name), requiresScheduling).map((field, index) => ({ ...field, name: field.name || `preview_${index}` })),
+  };
+  const pageStarts = new Map();
+  let fieldOffset = 0;
+  computeFormSections(fields).forEach((page, pageIndex) => {
+    if (pageIndex > 0) pageStarts.set(fieldOffset, pageIndex + 1);
+    fieldOffset += page.length;
+  });
   return (
+    <>
     <div className="service-modal-overlay">
       <div className="service-modal-card add-service-card">
         
@@ -217,7 +215,11 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                     type="checkbox" 
                     id="req-scheduling"
                     checked={requiresScheduling} 
-                    onChange={(e) => setRequiresScheduling(e.target.checked)} 
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      setRequiresScheduling(enabled);
+                      setFields(current => enabled ? withAppointmentFields(current, true) : current.filter(field => !['consultationMethod', 'appointmentDate', 'appointmentTime'].includes(field.purpose)));
+                    }}
                     style={{ width: 'auto', marginRight: '10px' }}
                   />
                   <label htmlFor="req-scheduling" style={{ fontWeight: 'normal', color: '#333' }}>
@@ -240,30 +242,6 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                   </label>
                 </div>
                 <p className="file-hint">Recommended size: 800×400px</p>
-              </div>
-            </div>
-            
-            <hr className="divider" />
-
-            {/* QUICK ADD TEMPLATES AREA */}
-            <div style={{ margin: '5px 0 20px 0', padding: '12px 15px', backgroundColor: '#f4f7fa', borderRadius: '8px', border: '1px dashed #b8cde0' }}>
-              <h4 style={{ fontSize: '11px', color: '#555', marginBottom: '6px', textTransform: 'uppercase', fontWeight: 'bold' }}>
-                Quick Add Templates
-              </h4>
-              <p style={{ fontSize: '12px', color: '#666', marginBottom: '10px' }}>
-                Click to auto-generate common question sets. You can edit them after adding.
-              </p>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={addAppointmentPrefs}
-                  style={{ padding: '5px 12px', backgroundColor: '#fff', border: '1px solid #8e24aa', color: '#8e24aa', borderRadius: '20px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', transition: 'all 0.2s' }}
-                  onMouseOver={(e) => { e.target.style.backgroundColor = '#f3e5f5'; }}
-                  onMouseOut={(e) => { e.target.style.backgroundColor = '#fff'; }}
-                >
-                  + Appointment Preferences
-                </button>
-                
               </div>
             </div>
             
@@ -305,26 +283,23 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
             <div className="fields-editor-list">
                 {fields.map((field, index) => {
                 
-                const pointsBefore = fields.slice(0, index).reduce((acc, f) => {
-                    if (f.type === 'info') return acc + 3;
-                    if (f.type === 'select' || f.type === 'textarea') return acc + 2;
-                    return acc + 1;
-                }, 0);
-
-                const threshold = 7;
-                const isNewPage = pointsBefore > 0 && Math.floor(pointsBefore / threshold) !== Math.floor((pointsBefore - 1) / threshold);
-
                 return (
                     <React.Fragment key={index}>
                     
-                    {isNewPage && (
+                    {pageStarts.has(index) && (
                         <div className="auto-page-divider">
-                        <span>PAGE {Math.floor(pointsBefore / threshold) + 1} STARTS HERE</span>
+                        <span>PAGE {pageStarts.get(index)} STARTS HERE</span>
                         </div>
                     )}
 
-                    <div className="field-editor-box">
+                    <div className={`field-editor-box ${dragTarget === index ? 'field-drop-target' : ''}`}
+                      onDragOver={event => { event.preventDefault(); setDragTarget(index); }}
+                      onDragLeave={() => setDragTarget(null)}
+                      onDrop={event => { event.preventDefault(); const source = event.dataTransfer.getData('application/x-ccsd-question'); if (source !== '') moveQuestion(Number(source), index); setDragTarget(null); }}>
                         <div className="editor-row">
+                        <button type="button" className="field-drag-handle" draggable aria-label={`Drag question ${index + 1} to reorder`}
+                          onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('application/x-ccsd-question', String(index)); }}
+                          onDragEnd={() => setDragTarget(null)}><MdDragIndicator size={22} /></button>
                         <div className="input-group flex-2">
                             <label>QUESTION / LABEL</label>
                             <input 
@@ -336,7 +311,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                         <div className="input-group flex-1">
                             <label>FIELD TYPE</label>
                             <select 
-                            value={field.type} onChange={(e) => handleFieldChange(index, 'type', e.target.value)}
+                            value={field.type} disabled={requiresScheduling && ['consultationMethod', 'appointmentDate', 'appointmentTime'].includes(field.purpose)} onChange={(e) => handleFieldChange(index, 'type', e.target.value)}
                             >
                             <option value="text">Short Answer</option>
                             <option value="textarea">Paragraph</option>
@@ -347,14 +322,14 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                             <option value="info">Information Box</option>
                             </select>
                         </div>
-                        <button type="button" className="btn-remove-field" onClick={() => handleRemoveField(index)}>
+                        <button type="button" className="btn-remove-field" disabled={requiresScheduling && ['consultationMethod', 'appointmentDate', 'appointmentTime'].includes(field.purpose)} title={requiresScheduling && ['consultationMethod', 'appointmentDate', 'appointmentTime'].includes(field.purpose) ? 'Turn off appointment settings to remove these questions.' : 'Remove question'} onClick={() => handleRemoveField(index)}>
                             <MdDeleteOutline size={20} />
                         </button>
                         </div>
 
                         {['date', 'time'].includes(field.type) && <div className="input-group">
                           <label htmlFor={`field-purpose-${index}`}>USE THIS FIELD FOR</label>
-                          <select id={`field-purpose-${index}`} value={field.purpose || ''} onChange={e => handleFieldChange(index, 'purpose', e.target.value)}>
+                          <select id={`field-purpose-${index}`} value={field.purpose || ''} disabled={requiresScheduling && ['appointmentDate', 'appointmentTime'].includes(field.purpose)} onChange={e => handleFieldChange(index, 'purpose', e.target.value)}>
                             <option value="">Service question</option>
                             <option value={field.type === 'date' ? 'appointmentDate' : 'appointmentTime'}>{field.type === 'date' ? 'Appointment date' : 'Appointment time'}</option>
                           </select>
@@ -394,32 +369,18 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
                           <div className="checkbox-group" style={{ margin: 0 }}>
                             <input 
                                 type="checkbox" id={`req-${index}`}
-                                checked={field.required} onChange={(e) => handleFieldChange(index, 'required', e.target.checked)} 
+                                checked={field.required} disabled={requiresScheduling && ['consultationMethod', 'appointmentDate', 'appointmentTime'].includes(field.purpose)} onChange={(e) => handleFieldChange(index, 'required', e.target.checked)}
                             />
                             <label htmlFor={`req-${index}`}>Make this field required</label>
                           </div>
                           
                           {/* 🌟 THE NEW INSERT MENU 🌟 */}
-                          {insertMenuIndex === index ? (
-                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: '400px' }}>
-                              <button type="button" onClick={() => insertTemplateAt(index, 'blank')} style={miniBtnStyle}>+ Blank</button>
-                              <button type="button" onClick={() => insertTemplateAt(index, 'appointment')} style={{...miniBtnStyle, color: '#8e24aa', borderColor: '#8e24aa'}}>+ Appt</button>
-                              <button type="button" onClick={() => setInsertMenuIndex(null)} style={{...miniBtnStyle, background: '#fee2e2', color: '#dc2626', border: 'none'}}>Cancel</button>
-                            </div>
-                          ) : (
-                            <button 
-                              type="button" 
-                              onClick={() => setInsertMenuIndex(index)}
-                              style={{
-                                display: 'flex', alignItems: 'center', gap: '4px',
-                                background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1',
-                                padding: '6px 10px', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold',
-                                cursor: 'pointer', transition: 'background 0.2s'
-                              }}
-                            >
-                              <MdAdd size={16} /> Insert Below
-                            </button>
-                          )}
+                          <div className="field-order-actions">
+                            <button type="button" onClick={() => moveQuestion(index, index - 1)} disabled={index === 0} style={miniBtnStyle} aria-label={`Move question ${index + 1} up`}>↑</button>
+                            <button type="button" onClick={() => moveQuestion(index, index + 1)} disabled={index === fields.length - 1} style={miniBtnStyle} aria-label={`Move question ${index + 1} down`}>↓</button>
+                            <button type="button" onClick={() => insertQuestion(index)} style={miniBtnStyle}>+ Above</button>
+                            <button type="button" onClick={() => insertQuestion(index + 1)} style={miniBtnStyle}>+ Below</button>
+                          </div>
                         </div>
 
                     </div>
@@ -458,6 +419,9 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
           </div>
 
           <div className="modal-footer">
+            <button type="button" className="btn-cancel" onClick={() => setShowPreview(true)} disabled={isSubmitting}>
+              Preview Form
+            </button>
             <button type="button" className="btn-cancel" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </button>
@@ -467,8 +431,12 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
           </div>
         </form>
 
+
+
       </div>
     </div>
+    {showPreview && <AppointmentModal isOpen onClose={() => setShowPreview(false)} service={previewService} preview />}
+    </>
   );
 };
 

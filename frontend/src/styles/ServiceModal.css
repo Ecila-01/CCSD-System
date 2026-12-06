@@ -642,4 +642,14 @@
 .field-drop-target { outline: 2px dashed #c3151c; outline-offset: 2px; }
 .field-order-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .field-order-actions button:disabled { opacity: .4; cursor: default; }
+.add-service-card .modal-footer { justify-content: space-between; align-items: center; gap: 12px; }
+.service-save-actions { display: flex; gap: 10px; }
+.add-service-card .service-save-actions .btn-cancel, .add-service-card .service-save-actions .btn-save { flex: none; min-width: 130px; }
+.add-service-card .btn-preview { border: 0; background: transparent; color: #475569; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 10px 4px; white-space: nowrap; }
+.add-service-card .btn-preview:hover { color: #c3151c; text-decoration: underline; }
+@media (max-width: 600px) {
+  .add-service-card .modal-footer { flex-wrap: wrap; padding: 12px 16px; }
+  .service-save-actions { width: 100%; }
+  .add-service-card .service-save-actions .btn-cancel, .add-service-card .service-save-actions .btn-save { flex: 1; min-width: 0; }
+}
 .modal-overlay.service-builder-preview { z-index: 10001; }

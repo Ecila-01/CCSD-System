@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { MdClose, MdAdd, MdDeleteOutline, MdCloudUpload, MdDragIndicator } from "react-icons/md";
+import { MdClose, MdAdd, MdDeleteOutline, MdCloudUpload, MdDragIndicator, MdVisibility } from "react-icons/md";
 import '../styles/ServiceModal.css'; 
 import { stableFields } from '../utils/serviceFieldKeys.mjs';
 import { cleanServiceFields, withAppointmentFields } from '../utils/serviceProfileFields.mjs';
@@ -133,7 +133,7 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
   const isEditing = !!editingService;
 
   const miniBtnStyle = {
-    padding: '4px 8px', background: '#fff', border: '1px solid #cbd5e1', 
+    padding: '4px 8px', background: '#fff', border: '1px solid #cbd5e1',
     color: '#475569', borderRadius: '4px', cursor: 'pointer', fontSize: '11px', fontWeight: 'bold'
   };
   const previewService = {
@@ -419,15 +419,15 @@ const AddServiceModal = ({ isOpen, onClose, onSuccess, editingService }) => {
           </div>
 
           <div className="modal-footer">
-            <button type="button" className="btn-cancel" onClick={() => setShowPreview(true)} disabled={isSubmitting}>
-              Preview Form
+            <button type="button" className="btn-preview" onClick={() => setShowPreview(true)} disabled={isSubmitting}>
+              <MdVisibility size={18} /> Preview Form
             </button>
-            <button type="button" className="btn-cancel" onClick={onClose} disabled={isSubmitting}>
-              Cancel
-            </button>
-            <button type="submit" className="btn-save" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : (isEditing ? 'Update Service' : 'Save Service')}
-            </button>
+            <div className="service-save-actions">
+              <button type="button" className="btn-cancel" onClick={onClose} disabled={isSubmitting}>Cancel</button>
+              <button type="submit" className="btn-save" disabled={isSubmitting}>
+                {isSubmitting ? 'Saving...' : (isEditing ? 'Update Service' : 'Save Service')}
+              </button>
+            </div>
           </div>
         </form>
 

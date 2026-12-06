@@ -36,9 +36,11 @@ function createClientAuth({ Model = ClientAccount, sendOtp = sendClientOtp, now 
   return {
     async register(req, res) {
       try {
-        const { clientEmailError, clientPasswordError } = await validation;
+        const { clientEmailError, clientPasswordError, clientNameError, clientMobileError } = await validation;
         const profile = clientProfile(req.body);
-        const error = clientEmailError(profile.email, profile.clientType) || clientPasswordError(req.body.password, req.body.confirmPassword);
+        const error = clientNameError(profile.firstName, 'First name') || clientNameError(profile.middleName, 'Middle name', true) ||
+          clientNameError(profile.lastName, 'Last name') || clientEmailError(profile.email, profile.clientType) ||
+          clientMobileError(profile.mobileNumber) || clientPasswordError(req.body.password, req.body.confirmPassword);
         if (error || typeof req.body.confirmPassword !== 'string') return res.status(400).json({ message: error || 'Confirm your password.' });
         const password = await bcrypt.hash(req.body.password, 10);
         const candidate = new Model({ ...profile, password });

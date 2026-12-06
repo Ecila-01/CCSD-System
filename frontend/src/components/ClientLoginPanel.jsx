@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdVisibility, MdVisibilityOff } from 'react-icons/md';
-import { clientEmailError, clientPasswordError, normalizeClientEmail, studentIdFromEmail } from '../../../shared/clientAuthValidation.mjs';
+import { clientEmailError, clientPasswordError, clientNameError, clientMobileError, normalizeClientEmail, studentIdFromEmail } from '../../../shared/clientAuthValidation.mjs';
 import { clientApi, saveClientSession } from '../utils/clientSession';
 
 const emptyProfile = { clientType: 'student', firstName: '', middleName: '', lastName: '', dateOfBirth: '', department: '', course: '', yearLevel: '', idNumber: '', mobileNumber: '', organization: '' };
@@ -81,8 +81,9 @@ export default function ClientLoginPanel({ onClose, onSignedIn, onRegisterChange
     event.preventDefault();
     const normalized = normalizeClientEmail(email);
     if (isRegister) {
-      const validationError = clientEmailError(normalized, profile.clientType) || clientPasswordError(password, confirmPassword) ||
-        (!/^[+\d ()-]{7,25}$/.test(profile.mobileNumber) ? 'Enter a valid mobile number.' : '');
+      const validationError = clientNameError(profile.firstName, 'First name') || clientNameError(profile.middleName, 'Middle name', true) ||
+        clientNameError(profile.lastName, 'Last name') || clientEmailError(normalized, profile.clientType) ||
+        clientMobileError(profile.mobileNumber) || clientPasswordError(password, confirmPassword);
       if (validationError) { setError(validationError);return; }
       return run(async signal => {
         const result = await clientApi('register', { ...profile, idNumber: profile.clientType==='student'?studentIdFromEmail(normalized):profile.idNumber, email: normalized, password, confirmPassword }, { signal });

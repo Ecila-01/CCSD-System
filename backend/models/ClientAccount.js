@@ -48,7 +48,7 @@ const clientAccountSchema = new mongoose.Schema({
     type: String, trim: true, maxlength: 60, default: '',
     required() { return this.clientType === 'student'; },
   },
-  mobileNumber: { type: String, required: true, trim: true, match: /^[+\d ()-]{7,25}$/ },
+  mobileNumber: { type: String, required: true, trim: true, maxlength: 25 },
   emailVerifiedAt: { type: Date, default: null },
   password: { type: String, required: true, select: false, match: /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/ },
   otpHash: { type: String, select: false },
@@ -62,9 +62,11 @@ const clientAccountSchema = new mongoose.Schema({
 }, { timestamps: true, collection: 'client_accounts' });
 
 clientAccountSchema.pre('validate', async function () {
-  const { studentIdFromEmail } = await clientValidation;
+  const { studentIdFromEmail, clientMobileError } = await clientValidation;
   if (this.clientType === 'student') this.idNumber = studentIdFromEmail(this.email);
   if (this.clientType === 'employee') this.idNumber = '';
+  const mobileError = clientMobileError(this.mobileNumber);
+  if (mobileError) this.invalidate('mobileNumber', mobileError);
 });
 
 // Match the existing collection's email index. Valid accounts always have a

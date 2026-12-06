@@ -49,7 +49,9 @@ test('shared input validation applies exact domains and rejects bcrypt truncatio
   assert.equal(studentIdFromEmail(' 2207315@S.UBAGUIO.EDU '),'2207315');
   assert.equal(studentIdFromEmail('0000123@s.ubaguio.edu'),'0000123');
   assert.equal(studentIdFromEmail('2207315@s.ubaguio.edu.attacker.test'),'');
-  assert.equal(clientEmailError('ANA@S.UBAGUIO.EDU','student'),'');
+  assert.equal(clientEmailError('2207315@S.UBAGUIO.EDU','student'),'');
+  assert.ok(clientEmailError('admin@s.ubaguio.edu','student'));
+  assert.equal(studentIdFromEmail('admin@s.ubaguio.edu'),'');
   assert.ok(clientEmailError('ana@s.ubaguio.edu.attacker.test','student'));
   assert.ok(clientEmailError('ana@s.ubaguio.edu','employee'));
   assert.equal(clientEmailError('ana@example.com','alumni_outsider'),'');

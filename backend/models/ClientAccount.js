@@ -10,11 +10,11 @@ const clientAccountSchema = new mongoose.Schema({
     validate: {
       validator(value) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return false;
-        if (this.clientType === 'student') return /^[^\s@]+@s\.ubaguio\.edu$/.test(value);
+        if (this.clientType === 'student') return /^\d+@s\.ubaguio\.edu$/.test(value);
         if (this.clientType === 'employee') return /^[^\s@]+@e\.ubaguio\.edu$/.test(value);
         return this.clientType === 'alumni_outsider';
       },
-      message: 'Use @s.ubaguio.edu for students, @e.ubaguio.edu for employees, or a valid email for alumni / outsiders.',
+      message: 'Students must use their numeric student ID followed by @s.ubaguio.edu. Employees must use @e.ubaguio.edu.',
     },
   },
   firstName: { type: String, required: true, trim: true, maxlength: 100, validate: validName },

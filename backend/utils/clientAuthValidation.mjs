@@ -1,10 +1,10 @@
 export const normalizeClientEmail = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
-export const studentIdFromEmail = email => normalizeClientEmail(email).match(/^([^\s@]+)@s\.ubaguio\.edu$/)?.[1] || '';
+export const studentIdFromEmail = email => normalizeClientEmail(email).match(/^(\d+)@s\.ubaguio\.edu$/)?.[1] || '';
 export function clientEmailError(email, type) {
   const value = normalizeClientEmail(email);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || value.length > 254) return 'Enter a valid email address.';
   if (!['student','employee','alumni_outsider'].includes(type)) return 'Choose student, employee, or alumni / outsider.';
-  if (type === 'student' && !/^[^\s@]+@s\.ubaguio\.edu$/.test(value)) return 'Students must use their @s.ubaguio.edu email.';
+  if (type === 'student' && !/^\d+@s\.ubaguio\.edu$/.test(value)) return 'Use your numeric student ID followed by @s.ubaguio.edu (for example, 20193357@s.ubaguio.edu).';
   if (type === 'employee' && !/^[^\s@]+@e\.ubaguio\.edu$/.test(value)) return 'Employees must use their @e.ubaguio.edu email.';
   return '';
 }
@@ -19,7 +19,7 @@ export function clientNameError(value, label, optional = false) {
   if (optional && !String(value || '').trim()) return '';
   if (typeof value !== 'string' || !value.trim()) return `Enter your ${label.toLowerCase()}.`;
   if (value.trim().length > 100 || !clientNamePattern.test(value.trim().replace(/\s+/g, ' ')))
-    return `Enter a valid ${label.toLowerCase()} using letters, spaces, apostrophes, periods, or hyphens.`;
+    return 'Enter a valid name.';
   return '';
 }
 export function clientMobileError(value) {
